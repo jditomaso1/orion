@@ -263,9 +263,14 @@
         ></pre>
         
         <!-- Embedding preview (for demo only) -->
+        <div id="embeddingPreviewControls" class="mt-4 hidden flex-wrap items-center justify-between gap-2">
+          <p id="embeddingPreviewLabel" class="text-xs font-medium text-slate-600" aria-live="polite">Vector Embedding</p>
+          <button id="embeddingPreviewToggle" type="button" aria-controls="embeddingOutput" aria-expanded="false"
+            class="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Show Full Vector</button>
+        </div>
         <pre
           id="embeddingOutput"
-          class="mt-4 text-xs bg-gray-900 text-blue-200 p-3 rounded-lg max-h-72 overflow-y-auto"
+          class="mt-2 text-xs bg-gray-900 text-blue-200 p-3 rounded-lg max-h-72 overflow-y-auto"
         ></pre>
 
         <!-- ASCII -->
@@ -483,9 +488,94 @@
       startOrion();
     });
 
+    // Display-only state; keep summary, drift and Vector Genome data unchanged.
+    let embeddingPreviewState = { results: [], values: new Map(), expanded: false };
+
+    function renderEmbeddingPreview() {
+      const { results, values, expanded } = embeddingPreviewState;
+      const output = document.getElementById("embeddingOutput");
+      const controls = document.getElementById("embeddingPreviewControls");
+      const label = document.getElementById("embeddingPreviewLabel");
+      const toggle = document.getElementById("embeddingPreviewToggle");
+      controls.classList.toggle("hidden", !results.length);
+      controls.classList.toggle("flex", !!results.length);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = expanded ? "Show First 256" : "Show Full Vector";
+      if (!results.length) {
+        output.textContent = "";
+        toggle.disabled = true;
+        label.textContent = "Vector Embedding";
+        return;
+      }
+
+      let shown = 0, total = 0, available = 0, canExpand = false;
+      const display = results.map(result => {
+        const preview = result.embedding_preview;
+        if (!preview) return result;
+        const { first_50_values, head, ...metadata } = preview;
+        const coordinates = values.get(result.file_id) ||
+          (Array.isArray(head) && head.length ? head : (Array.isArray(first_50_values) ? first_50_values : []));
+        const dims = Number(preview.dims) || coordinates.length;
+        const visible = coordinates.slice(0, expanded ? coordinates.length : 256);
+        shown += visible.length;
+        total += dims;
+        available += coordinates.length;
+        canExpand ||= coordinates.length > 256;
+        return { ...result, embedding_preview: { ...metadata, head: visible } };
+      });
+      const format = n => n.toLocaleString("en-US");
+      label.textContent = results.length === 1
+        ? `Vector Embedding | ${format(total)} Dimensions | Showing ${format(shown)} of ${format(total)}`
+        : `Vector Embeddings (${results.length} files) | Showing ${format(shown)} of ${format(total)} total dimensions`;
+      if (available < total) label.textContent += " (available preview)";
+      toggle.disabled = !canExpand;
+      let text = JSON.stringify(display, null, 2);
+      // Keep the original cosine similarity of the original 50-coordinate samples.
+      const firstVector = results[0]?.embedding_preview?.first_50_values;
+      const secondVector = results[1]?.embedding_preview?.first_50_values;
+      if (Array.isArray(firstVector) && Array.isArray(secondVector)) {
+        const similarity = cosineSimilarity(firstVector, secondVector);
+        if (similarity !== null) {
+          text = `Drift (cosine similarity of first 50 dims): ${similarity.toFixed(4)}\n\n${text}`;
+        }
+      }
+      output.textContent = text;
+    }
+
+    function resetEmbeddingPreview() {
+      embeddingPreviewState = { results: [], values: new Map(), expanded: false };
+      renderEmbeddingPreview();
+    }
+
+    function setEmbeddingPreviewValues(state, fileId, coordinates) {
+      if (state !== embeddingPreviewState || !state.results.some(result => result.file_id === fileId)) return;
+      state.values.set(fileId, coordinates);
+      renderEmbeddingPreview();
+    }
+
+    // Vector Genome already loads the first selected file; retrieve additional files
+    // via the same existing read-only endpoint.
+    async function loadAdditionalEmbeddingPreview(state, fileId) {
+      try {
+        const response = await window.orionApiFetch(`/vector-visualization/${encodeURIComponent(fileId)}`, { cache: "no-store" });
+        if (!response.ok || state !== embeddingPreviewState) return;
+        const payload = await response.json();
+        const coordinates = Array.isArray(payload.values) ? payload.values.map(Number).filter(Number.isFinite) : [];
+        if (coordinates.length && coordinates.length === payload.dimensions) {
+          setEmbeddingPreviewValues(state, fileId, coordinates);
+        }
+      } catch (err) {
+        console.warn("Full embedding preview unavailable:", err);
+      }
+    }
+
+    document.getElementById("embeddingPreviewToggle").addEventListener("click", () => {
+      embeddingPreviewState.expanded = !embeddingPreviewState.expanded;
+      renderEmbeddingPreview();
+    });
+
     function renderDocumentResults(results) {
       const outputEl = document.getElementById("output");
-      const embeddingEl = document.getElementById("embeddingOutput");
       const matrixEl = document.getElementById("vectorMatrix");
       const asciiEl = document.getElementById("asciiBlock");
       const summaryOnly = results.map(({ embedding_preview, ...rest }) => rest);
@@ -497,18 +587,8 @@
 
       outputEl.textContent = JSON.stringify(summaryOnly, null, 2);
 
-      if (embeddingEl) {
-        let text = JSON.stringify(embeddingOnly, null, 2);
-        const firstVector = embeddingOnly[0]?.embedding_preview?.first_50_values;
-        const secondVector = embeddingOnly[1]?.embedding_preview?.first_50_values;
-        if (Array.isArray(firstVector) && Array.isArray(secondVector)) {
-          const similarity = cosineSimilarity(firstVector, secondVector);
-          if (similarity !== null) {
-            text = `Drift (cosine similarity of first 50 dims): ${similarity.toFixed(4)}\n\n${text}`;
-          }
-        }
-        embeddingEl.textContent = text;
-      }
+      embeddingPreviewState = { results: embeddingOnly, values: new Map(), expanded: false };
+      renderEmbeddingPreview();
 
       const vid = embeddingOnly[0]?.embedding_preview?.vector_id;
 
@@ -522,7 +602,8 @@
     }
 
     function clearDocumentResults() {
-      ["output", "embeddingOutput", "vectorMatrix", "asciiBlock"].forEach(id => {
+      resetEmbeddingPreview();
+      ["output", "vectorMatrix", "asciiBlock"].forEach(id => {
         document.getElementById(id).textContent = "";
       });
     }
@@ -634,7 +715,6 @@
         }
       
         const outputEl = document.getElementById("output");
-        const embeddingEl = document.getElementById("embeddingOutput");
         const matrixEl = document.getElementById("vectorMatrix");
         const asciiEl = document.getElementById("asciiBlock");
       
@@ -645,7 +725,7 @@
           dots = (dots + 1) % 4;
           outputEl.textContent = "Running summaries" + ".".repeat(dots);
         }, 400);
-        if (embeddingEl) embeddingEl.textContent = "";
+        resetEmbeddingPreview();
 
         const results = [];
 
@@ -673,13 +753,15 @@
 
           renderDocumentResults(results);
           if (results[0]) {
+            const previewState = embeddingPreviewState;
+            results.slice(1).forEach(result => loadAdditionalEmbeddingPreview(previewState, result.file_id));
             await window.loadVectorGenome(results[0].file_id, results[0].file_name, false);
           }
         } catch (err) {
           clearInterval(loader);
           console.error("Error:", err);
           outputEl.textContent = `Ingestion failed: ${err.message || err}`;
-          if (embeddingEl) embeddingEl.textContent = "";
+          resetEmbeddingPreview();
         }
       };
     });
@@ -747,6 +829,7 @@
     async function loadVectorGenome(fileId, fileName, populateResults = true) {
       const requestEpoch = ++vectorGenomeState.requestEpoch;
       if (populateResults) clearDocumentResults();
+      const previewState = embeddingPreviewState;
       document.getElementById("vectorGenomeFile").textContent = fileName || "Selected document";
       setVectorGenomeEmpty("Loading vector genome…", "Retrieving all stored embedding coordinates from Pinecone.");
 
@@ -787,10 +870,12 @@
               vector_id: payload.vector_id,
               dims: values.length,
               first_50_values: values.slice(0, 50),
-              head: values.slice(0, 64),
+              head: values,
               cached: true
             }
           }]);
+        } else {
+          setEmbeddingPreviewValues(previewState, fileId, values);
         }
         vectorGenomeState.values = values;
         vectorGenomeState.fileName = payload.file_name || fileName || "Selected document";
