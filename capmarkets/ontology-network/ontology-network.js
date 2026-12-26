@@ -62,14 +62,18 @@
   function settle(gentle) {
     simulation?.stop();
     const degree = node => near.get(node).length;
-    const push = { company: -5200, topic: -420, term: -75, section: -40, answer: -16 };
+    // The tree (topic, term, answer) sets the shape. A company pulls on the answers it shares, and barely on its own.
+    const push = { company: -5000, topic: -900, term: -190, section: -40, answer: -24 };
+    const companyLine = link => link.source.kind === "company" || link.target.kind === "company";
+    const sharedLine = link => (link.source.where || link.target.where || []).length > 1;
+    const topicLine = link => link.source.kind === "topic" || link.target.kind === "topic";
     simulation = d3.forceSimulation(nodes)
       .force("link", d3.forceLink(links)
-        .distance(link => (link.source.kind === "company" || link.target.kind === "company" ? 110 : link.source.kind === "topic" || link.target.kind === "topic" ? 42 : 18))
-        .strength(link => (link.source.kind === "company" || link.target.kind === "company" ? 0.10 : 0.8 / Math.max(1, Math.min(degree(link.source), degree(link.target))))))
-      .force("push", d3.forceManyBody().strength(node => push[node.kind]).theta(1.1).distanceMax(900))
+        .distance(link => (companyLine(link) ? 90 : topicLine(link) ? 46 : 15))
+        .strength(link => (companyLine(link) ? (deal ? 0.012 : sharedLine(link) ? 0.05 : 0.0012) : topicLine(link) ? 0.75 : 0.8 / Math.max(1, Math.min(degree(link.source), degree(link.target), 2)))))
+      .force("push", d3.forceManyBody().strength(node => push[node.kind]).theta(0.8).distanceMax(1100))
       .force("space", d3.forceCollide(node => node.r + 1.2).iterations(1))
-      .force("x", d3.forceX().strength(0.035)).force("y", d3.forceY().strength(0.045))
+      .force("x", d3.forceX().strength(node => (node.kind === "company" ? 0.11 : 0.03))).force("y", d3.forceY().strength(node => (node.kind === "company" ? 0.09 : 0.04)))
       .alpha(gentle ? 0.25 : 1).alphaDecay(0.03).stop();
     if (calm) { simulation.tick(gentle ? 60 : 220); fit(); draw(); return; }
     if (!gentle) simulation.tick(nodes.length > 2500 ? 40 : 60);
@@ -99,8 +103,12 @@
     const lit = selected ? new Set([selected, ...near.get(selected)]) : hits, scale = grow();
     // An answer lights up its companies and its term; the term then shows its topic.
     if (selected?.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
-    ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6; ctx.globalAlpha = lit ? 0.05 : links.length > 4000 ? 0.13 : 0.26; ctx.beginPath();
-    links.forEach(link => { const a = at(link.source), b = at(link.target); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
+    // Lines to a company are fainter than the branches, so the branches can be read.
+    [true, false].forEach(toCompany => {
+      ctx.globalAlpha = lit ? 0.05 : toCompany ? (links.length > 4000 ? 0.05 : 0.16) : 0.5; ctx.beginPath();
+      links.forEach(link => { if ((link.source.kind === "company" || link.target.kind === "company") !== toCompany) return; const a = at(link.source), b = at(link.target); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
+    });
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
     DRAW_ORDER.forEach(kind => {
       ctx.fillStyle = KINDS[kind].color;
