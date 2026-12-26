@@ -20,6 +20,8 @@
   let deal = "", topic = "", sharedOnly = false, names = true, selected = null, hits = null, hovered = null;
   let zoom = 1, panX = 0, panY = 0, touched = false, timer = null, epoch = 0, fresh = new Set(), queued = false;
 
+  let layout = "branches"; try { if (localStorage.getItem("orion-ontology-layout") === "circles") layout = "circles"; } catch (error) { /* private window */ }
+
   /* ---------- what to show ---------- */
 
   const isShared = node => node.kind !== "answer" || (node.where || []).length > 1;
@@ -62,18 +64,28 @@
   function settle(gentle) {
     simulation?.stop();
     const degree = node => near.get(node).length;
-    // The tree (topic, term, answer) sets the shape. A company pulls on the answers it shares, and barely on its own.
-    const push = { company: -5000, topic: -900, term: -190, section: -40, answer: -24 };
     const companyLine = link => link.source.kind === "company" || link.target.kind === "company";
     const sharedLine = link => (link.source.where || link.target.where || []).length > 1;
     const topicLine = link => link.source.kind === "topic" || link.target.kind === "topic";
+    const fewest = link => Math.min(degree(link.source), degree(link.target));
+    // Branches: the tree (topic, term, answer) sets the shape, and a company pulls mostly on the answers it shares.
+    // Circles: every company pulls on all of its answers, so shared ones gather in the middle.
+    const shape = layout === "branches" ? {
+      push: { company: -5000, topic: -900, term: -190, section: -40, answer: -24 },
+      length: link => (companyLine(link) ? 90 : topicLine(link) ? 46 : 15),
+      pull: link => (companyLine(link) ? (deal ? 0.012 : sharedLine(link) ? 0.05 : 0.0012) : topicLine(link) ? 0.75 : 0.8 / Math.max(1, Math.min(fewest(link), 2))),
+      x: node => (node.kind === "company" ? 0.11 : 0.03), y: node => (node.kind === "company" ? 0.09 : 0.04)
+    } : {
+      push: { company: -5200, topic: -420, term: -75, section: -40, answer: -16 },
+      length: link => (companyLine(link) ? 110 : topicLine(link) ? 42 : 18),
+      pull: link => (companyLine(link) ? 0.1 : 0.8 / Math.max(1, fewest(link))),
+      x: () => 0.035, y: () => 0.045
+    };
     simulation = d3.forceSimulation(nodes)
-      .force("link", d3.forceLink(links)
-        .distance(link => (companyLine(link) ? 90 : topicLine(link) ? 46 : 15))
-        .strength(link => (companyLine(link) ? (deal ? 0.012 : sharedLine(link) ? 0.05 : 0.0012) : topicLine(link) ? 0.75 : 0.8 / Math.max(1, Math.min(degree(link.source), degree(link.target), 2)))))
-      .force("push", d3.forceManyBody().strength(node => push[node.kind]).theta(0.8).distanceMax(1100))
+      .force("link", d3.forceLink(links).distance(shape.length).strength(shape.pull))
+      .force("push", d3.forceManyBody().strength(node => shape.push[node.kind]).theta(0.8).distanceMax(1100))
       .force("space", d3.forceCollide(node => node.r + 1.2).iterations(1))
-      .force("x", d3.forceX().strength(node => (node.kind === "company" ? 0.11 : 0.03))).force("y", d3.forceY().strength(node => (node.kind === "company" ? 0.09 : 0.04)))
+      .force("x", d3.forceX().strength(shape.x)).force("y", d3.forceY().strength(shape.y))
       .alpha(gentle ? 0.25 : 1).alphaDecay(0.03).stop();
     if (calm) { simulation.tick(gentle ? 60 : 220); fit(); draw(); return; }
     if (!gentle) simulation.tick(nodes.length > 2500 ? 40 : 60);
@@ -86,7 +98,7 @@
   function fit() {
     if (touched || !nodes.length) return;
     const xs = nodes.map(n => n.x).sort((a, b) => a - b), ys = nodes.map(n => n.y).sort((a, b) => a - b), end = nodes.length - 1;
-    const edge = Math.floor(nodes.length * 0.002);
+    const edge = 0;
     const left = xs[edge], right = xs[end - edge], top = ys[edge], bottom = ys[end - edge];
     zoom = Math.min((canvas.clientWidth - 70) / Math.max(right - left, 60), (canvas.clientHeight - 50) / Math.max(bottom - top, 60), 3);
     panX = canvas.clientWidth / 2 - ((left + right) / 2) * zoom; panY = canvas.clientHeight / 2 - ((top + bottom) / 2) * zoom;
@@ -106,7 +118,7 @@
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
     // Lines to a company are fainter than the branches, so the branches can be read.
     [true, false].forEach(toCompany => {
-      ctx.globalAlpha = lit ? 0.05 : toCompany ? (links.length > 4000 ? 0.05 : 0.16) : 0.5; ctx.beginPath();
+      ctx.globalAlpha = lit ? 0.05 : layout === "circles" ? (links.length > 4000 ? 0.13 : 0.26) : toCompany ? (links.length > 4000 ? 0.05 : 0.16) : 0.5; ctx.beginPath();
       links.forEach(link => { if ((link.source.kind === "company" || link.target.kind === "company") !== toCompany) return; const a = at(link.source), b = at(link.target); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
     });
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
@@ -267,6 +279,13 @@
   $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
   $("find").addEventListener("input", () => find());
   $("sharedBtn").addEventListener("click", () => { sharedOnly = !sharedOnly; $("sharedBtn").setAttribute("aria-pressed", String(sharedOnly)); $("sharedBtn").textContent = `Shared answers only: ${sharedOnly ? "On" : "Off"}`; if (!network) return; touched = false; if (deal) { deal = ""; open(""); } else { show(false); status(); } });
+  const markLayout = () => document.querySelectorAll("[data-layout]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
+  document.querySelectorAll("[data-layout]").forEach(button => button.addEventListener("click", () => {
+    if (button.dataset.layout === layout) return;
+    layout = button.dataset.layout; markLayout(); try { localStorage.setItem("orion-ontology-layout", layout); } catch (error) { /* private window */ }
+    touched = false; nodes.forEach(node => { delete node.x; delete node.y; delete node.vx; delete node.vy; }); if (network && nodes.length) { nodes = []; show(false); status(); }
+  }));
+  markLayout();
   $("namesBtn").addEventListener("click", () => { names = !names; $("namesBtn").setAttribute("aria-pressed", String(names)); $("namesBtn").textContent = `Names: ${names ? "On" : "Off"}`; draw(); });
   $("zoomIn").addEventListener("click", () => zoomBy(1.4)); $("zoomOut").addEventListener("click", () => zoomBy(1 / 1.4));
   $("resetBtn").addEventListener("click", () => { touched = false; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });

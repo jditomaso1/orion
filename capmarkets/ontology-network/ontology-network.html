@@ -25,6 +25,7 @@
     @media(max-width:850px){#sidebar-placeholder{display:none}.mainwrap{margin-left:0;padding:18px}.header{display:block}.live{margin-top:10px}.stats{grid-template-columns:repeat(2,1fr)}.side{grid-template-columns:1fr}.control{width:100%}.toolbar .spacer{display:none}#plot{height:500px}}
     .found-head{font-size:10.5px;font-weight:700;margin:12px 0 2px}.found{padding:6px 0;border-top:1px solid #eef1f5;font-size:10.5px;line-height:1.5}.found .k{color:#64748b}.found .v{overflow-wrap:anywhere}.check-this{background:#fff7ed;color:#a34c0a;border:1px solid #fed7aa;border-radius:6px;padding:0 5px;font-size:9px;font-weight:600;white-space:nowrap}
     .control input{width:100%;border:1px solid #dbe2ea;border-radius:8px;background:#fff;padding:8px 9px;font:11px Poppins,sans-serif;color:#263449}
+    .control.views{flex:0 0 auto;min-width:0}.views-label{display:block;color:#64748b;font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}.view-pair{display:flex}.view-pair .view-button:first-child{border-radius:8px 0 0 8px}.view-pair .view-button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
     .linked{display:block;width:100%;text-align:left;padding:5px 0;border:0;border-top:1px solid #eef1f5;background:none;font:10.5px/1.5 Poppins,sans-serif;color:#334155;cursor:pointer;overflow-wrap:anywhere}.linked:hover{color:#1d4ed8}.linked small{color:#94a3b8;font-size:9.5px}
     .deal{display:block;width:100%;border-top:0;border-right:0;border-bottom:0;text-align:left;font-family:inherit;cursor:pointer}.deal:hover{background:#f1f5f9}
     button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
@@ -54,6 +55,7 @@
       <div class="control"><label for="dealFilter">Deal</label><select id="dealFilter"><option value="">All deals</option></select></div>
       <div class="control"><label for="topicFilter">Topic</label><select id="topicFilter"><option value="">All topics</option></select></div>
       <div class="control"><label for="find">Find</label><input id="find" type="search" placeholder="Try covenant or New York" autocomplete="off"></div>
+      <div class="control views" role="group" aria-label="View"><span class="views-label">View</span><div class="view-pair"><button class="view-button" type="button" data-layout="branches" aria-pressed="true" title="Grouped by topic">Branches</button><button class="view-button" type="button" data-layout="circles" aria-pressed="false" title="Grouped by company">Circles</button></div></div>
       <div class="spacer"></div>
       <button class="view-button" id="sharedBtn" type="button" aria-pressed="false">Shared answers only: Off</button>
       <button class="view-button" id="namesBtn" type="button" aria-pressed="true">Names: On</button>
