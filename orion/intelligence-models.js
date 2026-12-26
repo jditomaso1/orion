@@ -217,6 +217,110 @@ window.ORION_PREVIEW_MODELS = [
           "fast"
         ],
         "source": "Vercel AI Gateway reference"
+      },
+      {
+        "id": "openai/gpt-4.1-mini",
+        "name": "GPT-4.1 Mini",
+        "input": 0.4,
+        "output": 1.6,
+        "hasRate": true,
+        "tiered": false,
+        "variable": false,
+        "context": 1047576,
+        "maxOutput": 32768,
+        "tags": [
+          "file-input",
+          "implicit-caching",
+          "tool-use",
+          "vision",
+          "web-search",
+          "structured-output",
+          "fast"
+        ],
+        "source": "Vercel AI Gateway reference"
+      },
+      {
+        "id": "openai/gpt-4.1",
+        "name": "GPT-4.1",
+        "input": 2,
+        "output": 8,
+        "hasRate": true,
+        "tiered": false,
+        "variable": false,
+        "context": 1047576,
+        "maxOutput": 32768,
+        "tags": [
+          "file-input",
+          "implicit-caching",
+          "tool-use",
+          "vision",
+          "web-search",
+          "structured-output",
+          "fast"
+        ],
+        "source": "Vercel AI Gateway reference"
+      },
+      {
+        "id": "openai/gpt-4.1-nano",
+        "name": "GPT-4.1 Nano",
+        "input": 0.1,
+        "output": 0.4,
+        "hasRate": true,
+        "tiered": false,
+        "variable": false,
+        "context": 1047576,
+        "maxOutput": 32768,
+        "tags": [
+          "file-input",
+          "implicit-caching",
+          "tool-use",
+          "vision",
+          "web-search",
+          "structured-output"
+        ],
+        "source": "Vercel AI Gateway reference"
+      },
+      {
+        "id": "openai/gpt-4o",
+        "name": "GPT-4o",
+        "input": 2.5,
+        "output": 10,
+        "hasRate": true,
+        "tiered": false,
+        "variable": false,
+        "context": 128000,
+        "maxOutput": 16384,
+        "tags": [
+          "file-input",
+          "implicit-caching",
+          "tool-use",
+          "vision",
+          "web-search",
+          "structured-output",
+          "fast"
+        ],
+        "source": "Vercel AI Gateway reference"
+      },
+      {
+        "id": "openai/gpt-4o-mini",
+        "name": "GPT-4o Mini",
+        "input": 0.15,
+        "output": 0.6,
+        "hasRate": true,
+        "tiered": false,
+        "variable": false,
+        "context": 128000,
+        "maxOutput": 16384,
+        "tags": [
+          "file-input",
+          "implicit-caching",
+          "tool-use",
+          "vision",
+          "web-search",
+          "structured-output",
+          "fast"
+        ],
+        "source": "Vercel AI Gateway reference"
       }
     ]
   },
