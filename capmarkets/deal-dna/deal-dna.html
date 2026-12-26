@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deal DNA — Orion</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png"
+        href="https://raw.githubusercontent.com/jditomaso1/private-credit-marketing/main/img/favicon.png?v=2" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6GY4CQ6ZFH"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-6GY4CQ6ZFH', {
+      app_name: 'orion',
+      page_title: 'Deal DNA — Orion',
+      page_path: '/capmarkets/deal-dna/deal-dna.html'
+    });
+  </script>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind (used by the injected sidebar) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/capmarkets/js/guard.js"></script>
+
+  <!-- Base + responsive layout (pure CSS — reflows as the window moves) -->
+  <style>
+    body{ font-family:'Poppins',sans-serif; background:#f5f6f8; margin:0; color:#172033; }
+    .mainwrap{ margin-left:256px; padding:28px 28px 48px; } .inner{ max-width:1400px; }
+    @media (max-width:850px){ #sidebar-placeholder{ display:none; } .mainwrap{ margin-left:0; padding:16px; } }
+    [hidden]{ display:none !important; } :focus-visible{ outline:2px solid #1f5fbf; outline-offset:2px; }
+    .mainwrap h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; } .sub{ color:#64748b; font-size:13px; margin:0 0 14px; max-width:760px; }
+    .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:0 0 14px; } .row.mid{ align-items:center; }
+    .banner{ background:#ecfdf3; color:#17623a; border:1px solid #bbe7cb; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:500; } .banner.bad{ background:#fff7ed; color:#a34c0a; border-color:#fed7aa; }
+    .btn, .mainwrap select, .mainwrap input[type=search]{ font:500 12.5px Poppins,sans-serif; min-height:36px; padding:0 12px; border:1px solid #d5dde7; border-radius:8px; background:#fff; color:#172033; max-width:100%; } .btn{ cursor:pointer; } .btn:hover{ border-color:#1f5fbf; color:#1f5fbf; } .btn:disabled{ opacity:.55; } .mainwrap input[type=search]{ font-weight:400; width:240px; }
+    .mainwrap label{ font-size:12px; color:#52657d; display:grid; gap:4px; } .mainwrap #deal{ min-width:min(420px,80vw); min-height:42px; font-size:14px; }
+    .panel{ background:#fff; border:1px solid #e6e6e6; border-radius:14px; padding:18px 20px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,43,81,.04); min-width:0; }
+    .panel h2{ margin:0 0 2px; font-size:17px; font-weight:600; } .desc{ margin:0 0 12px; font-size:13px; color:#52657d; max-width:78ch; } .top{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:12px; }
+    .link{ color:#1f5fbf; font-weight:500; font-size:13px; } .link:hover{ text-decoration:underline; } #dealName{ font-size:19px; font-weight:600; } #dealFile{ font-size:13px; color:#52657d; }
+    .grid2{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; } @media (max-width:1180px){ .grid2{ grid-template-columns:minmax(0,1fr); } }
+    .vector-genome-stage{ background:radial-gradient(circle at 25% 20%,rgba(37,99,235,.24),transparent 38%),radial-gradient(circle at 78% 72%,rgba(16,185,129,.16),transparent 42%),linear-gradient(145deg,#07111f 0%,#020617 58%,#071a18 100%); min-height:470px; } .vector-genome-stage canvas{ cursor:grab; touch-action:pan-y; } .vector-genome-stage canvas:active{ cursor:grabbing; }
+    #genomePanel .p-4{ padding:0; }
+    .code{ background:#020; color:#0f0; font-family:ui-monospace,Menlo,Monaco,Consolas,"Courier New",monospace; border-radius:10px; padding:16px; margin:0; width:max-content; max-width:100%; overflow:auto; }
+    #strand{ font-size:15px; line-height:1.18; letter-spacing:0; font-variant-ligatures:none; } #hex{ font-size:17px; line-height:1.45; } #hex span{ display:inline-block; width:1.35em; text-align:center; } #codes.empty .code{ opacity:.35; min-height:80px; min-width:160px; }
+    #numbers{ background:#0f1a2b; color:#bcd7ff; width:auto; font-size:12px; line-height:1.7; white-space:pre-wrap; max-height:300px; }
+    #fields h3{ font-size:14px; font-weight:600; margin:20px 0 4px; } #fields summary, #fields .none{ display:grid; grid-template-columns:minmax(150px,260px) minmax(0,1fr); gap:16px; padding:9px 8px; border-bottom:1px solid #eef2f6; font-size:13px; line-height:1.5; } #fields summary{ cursor:pointer; list-style:none; } #fields summary::-webkit-details-marker{ display:none; } #fields summary:hover{ background:#f4f8fe; } #fields b{ font-weight:500; } #fields small{ color:#64748b; margin-left:8px; font-size:11.5px; } #fields small.check{ color:#a34c0a; } .quiet{ color:#64748b; }
+    #fields details[open] summary{ background:#eef5ff; } .clauses{ background:#f8fafc; padding:4px 14px 10px; border-bottom:1px solid #e3e9f0; } .quote{ margin:10px 0; font-size:13px; } .mainwrap blockquote{ margin:5px 0; color:#37475a; line-height:1.6; white-space:pre-line; max-width:95ch; } #fields .quote small{ margin:0; }
+    @media (max-width:600px){ #fields summary, #fields .none{ grid-template-columns:minmax(0,1fr); gap:2px; } .panel{ padding:14px; } .vector-genome-stage{ min-height:360px; } }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar-placeholder"></div>
+  <script>
+    async function injectSidebar() {
+      const res = await fetch("/capmarkets/sidebar.html");
+      document.getElementById("sidebar-placeholder").innerHTML = await res.text();
+      window.toggleSection = function(id) {
+        const section = document.getElementById(id);
+        const icon = document.getElementById("icon-" + id);
+        if (!section || !icon) return;
+        section.classList.toggle("hidden");
+        icon.style.transform = section.classList.contains("hidden") ? "rotate(0deg)" : "rotate(90deg)";
+      };
+    }
+    injectSidebar();
+  </script>
+
+  <main class="mainwrap"><div class="inner">
+    <h1>Deal DNA</h1>
+    <p class="sub">Everything Orion holds on one agreement: its vector, the codes made from it, and every answer with the clause behind it.</p>
+    <div class="row"><label for="deal">Company<select id="deal"><option>Loading…</option></select></label><button class="btn" id="refresh" style="min-height:42px">Refresh</button><div class="banner" id="banner" role="status" style="margin-bottom:2px">Loading live data…</div></div>
+
+    <div class="grid2">
+      <section class="panel" id="genomePanel" aria-labelledby="dealName">
+        <div class="top"><div><h2 id="dealName">Loading…</h2><p id="dealFile"></p></div><a class="link" id="dealLink" target="_blank" rel="noopener" hidden></a></div>
+        <div class="top" style="margin:14px 0 12px;align-items:end"><div><h2>Vector Genome</h2><span id="vectorGenomeDimensions" class="desc">1,536 numbers</span></div>
+        <div class="row" style="margin:0">
+          <label>View
+            <select id="vectorGenomeMode">
+              <option value="helix">Protein Helix</option>
+              <option value="sphere">Neural Globe</option>
+              <option value="terrain">Matrix Terrain</option>
+            </select>
+          </label>
+          <label>Part
+            <select id="vectorGenomeSlice">
+              <option value="all">All 1,536 numbers</option>
+              <option value="0:256">Numbers 1–256</option>
+              <option value="256:512">Numbers 257–512</option>
+              <option value="512:768">Numbers 513–768</option>
+              <option value="768:1024">Numbers 769–1,024</option>
+              <option value="1024:1280">Numbers 1,025–1,280</option>
+              <option value="1280:1536">Numbers 1,281–1,536</option>
+            </select>
+          </label>
+          <button id="zoomOut" type="button" class="btn" aria-label="Zoom out">−</button><button id="zoomIn" type="button" class="btn" aria-label="Zoom in">+</button>
+          <button id="vectorGenomeMotion" type="button" class="btn" aria-pressed="true">Pause motion</button>
+          <button id="vectorGenomeReset" type="button" class="btn">Reset view</button>
+        </div></div>
+      <div class="p-4 sm:p-5">
+        <div class="vector-genome-stage relative min-h-[430px]  overflow-hidden rounded-xl border border-slate-800 shadow-inner">
+          <canvas id="vectorGenomeCanvas" class="absolute inset-0 h-full w-full" aria-label="Interactive three-dimensional projection of all document embedding coordinates"></canvas>
+          <div id="vectorGenomeEmpty" class="pointer-events-none absolute inset-0 flex items-center justify-center px-8 text-center">
+            <div>
+              <div class="mx-auto mb-4 h-12 w-12 rounded-full border border-blue-400/30 bg-blue-400/10 shadow-[0_0_40px_rgba(59,130,246,0.25)]"></div>
+              <p class="text-sm font-medium text-slate-200">No vector selected</p>
+              <p class="mt-2 max-w-sm text-xs leading-5 text-slate-400">Choose a company to see its vector.</p>
+            </div>
+          </div>
+          <div id="vectorGenomeTooltip" class="pointer-events-none absolute hidden rounded-md border border-white/10 bg-slate-950/90 px-2.5 py-2 font-mono text-[10px] text-slate-200 shadow-xl"></div>
+          <div class="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 rounded-full border border-white/10 bg-slate-950/65 px-3 py-1.5 text-[10px] text-slate-300 backdrop-blur">
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-cyan-400"></span>Negative</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-fuchsia-400"></span>Positive</span>
+            <span class="text-slate-500">Drag to turn it</span>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5"><p class="text-[10px] uppercase tracking-wider text-slate-500">Numbers shown</p><p id="vectorStatCoordinates" class="mt-1 font-mono text-sm font-semibold text-slate-800">—</p></div>
+          <div class="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5"><p class="text-[10px] uppercase tracking-wider text-slate-500">Average</p><p id="vectorStatMean" class="mt-1 font-mono text-sm font-semibold text-slate-800">—</p></div>
+          <div class="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5"><p class="text-[10px] uppercase tracking-wider text-slate-500">Largest</p><p id="vectorStatPeak" class="mt-1 font-mono text-sm font-semibold text-slate-800">—</p></div>
+          <div class="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5"><p class="text-[10px] uppercase tracking-wider text-slate-500">Length of the vector</p><p id="vectorStatNorm" class="mt-1 font-mono text-sm font-semibold text-slate-800">—</p></div>
+        </div>
+
+        <div class="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3">
+          <div class="mb-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400"><span>All 1,536 numbers in a line</span><span id="vectorGenomeRange">1–1,536</span></div>
+          <canvas id="vectorGenomeStrip" class="h-12 w-full" aria-label="Complete embedding coordinate signal strip"></canvas>
+        </div>
+
+        <p class="mt-3 text-[11px] leading-5 text-slate-400">Each dot is one of the 1,536 numbers Orion saves to describe this deal’s terms. Bigger numbers sit farther out, and color shows positive or negative. It is a way to see the numbers, not a biological molecule.</p>
+      </div>
+      </section>
+
+      <section class="panel" id="codes" aria-labelledby="strandTitle">
+        <h2 id="strandTitle">DNA sequence</h2>
+        <p class="desc">256 blocks made from this deal’s vector. The fuller the block, the higher the number.</p>
+        <pre id="strand" class="code" aria-label="DNA sequence"></pre>
+        <h2 style="margin-top:22px">Hex code</h2>
+        <p class="desc">The same vector as 64 characters. Deals with similar terms tend to get similar codes.</p>
+        <div id="hex" class="code" aria-label="Hex code"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="top"><div><h2>Vector</h2><p class="desc" id="numbersSay"></p></div><div class="row" style="margin:0"><button class="btn" id="numbersMore">Show all</button><button class="btn" id="numbersCopy">Copy all</button></div></div>
+      <pre id="numbers" class="code" tabindex="0" aria-label="The deal's vector"></pre>
+    </section>
+
+    <section class="panel">
+      <h2>Extracted fields</h2>
+      <p class="desc" id="fieldsSay">Loading the answers…</p>
+      <div class="row"><label for="find">Find a term<input id="find" type="search" placeholder="Try covenant or lien" autocomplete="off"></label><label for="group">Section<select id="group"><option value="">All sections</option></select></label><label for="show">Show<select id="show"><option value="found">Answers found</option><option value="all">Every question</option><option value="check">Needs a check</option></select></label></div>
+      <div id="fields"></div>
+    </section>
+  </div></main>
+
+  <script src="/capmarkets/deal-dna/deal-dna.js"></script>
+  <script src="/capmarkets/includes/orion-chat-loader.js"></script>
+</body>
+</html>
