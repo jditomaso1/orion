@@ -97,7 +97,9 @@
         }
         tbody tr:last-child td{border-bottom:0}
         .co-name{font-weight:600}
-        .ticker{display:block;color:#666;font-size:11px;margin-top:2px}
+        .ticker{display:inline-block;color:#334155;font-size:11px;font-weight:600;margin-top:6px;padding:3px 9px;border:1px solid #e2e8f0;border-radius:6px;background:#f1f5f9}
+        .security-detail{display:block;color:#666;font-size:11px;margin-top:4px}
+        .documents-cell{min-width:190px}
         .chip{
           display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;
           background:#eaf6ee;color:#1a7a3d;font:600 11px/1.2 system-ui,-apple-system,Segoe UI,Roboto,Arial
@@ -174,13 +176,15 @@
           const agreementUrl = String(doc.agreement_url || "").trim();
           const safeLink = /^https:\/\/www\.sec\.gov\/Archives\//i.test(agreementUrl);
           const amount = Number(doc.amount_outstanding);
+          const filingUrl = String(doc.filing_url || "");
+          const safeFiling = /^https:\/\/www\.sec\.gov\/Archives\//i.test(filingUrl);
           return `<tr>
             <td class="row-head" data-label="Company / Identifier"><span class="co-name">${escapeHtml(doc.company)}</span><span class="ticker">${escapeHtml(doc.identifier)}</span></td>
-            <td data-label="Security Description">${escapeHtml(doc.security)}</td>
+            <td data-label="Security Description">${escapeHtml(doc.security_description || doc.security)}<span class="security-detail">${escapeHtml(doc.security)}</span></td>
             <td data-label="Issue Date">${escapeHtml(doc.issue_date)}</td>
             <td data-label="Maturity">${escapeHtml(doc.maturity)}</td>
             <td data-label="Amount Outstanding (USD)">${Number.isFinite(amount) ? new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:0}).format(amount) : "—"}</td>
-            <td data-label="Documents">${safeLink ? `<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener noreferrer">SEC Exhibit</a>` : "—"}</td>
+            <td class="documents-cell" data-label="Documents">${safeLink ? `<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener noreferrer">Agreement</a>` : "—"}${safeFiling ? `<a class="link" href="${escapeHtml(filingUrl)}" target="_blank" rel="noopener noreferrer">Filing</a>` : ""}</td>
           </tr>`;
         }
 
