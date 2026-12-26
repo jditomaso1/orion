@@ -90,6 +90,7 @@
   .cm-orion-bubble { max-width: 88%; border: 1px solid #e5e7eb; border-radius: 15px 15px 15px 5px; padding: 11px 13px; background: #fff; color: #374151; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
   .cm-orion-user-bubble { border-color: #2563eb; border-radius: 15px 15px 5px 15px; background: #2563eb; color: #fff; }
   .cm-orion-sources { margin-top: 10px; padding-top: 9px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 11px; }
+  .cm-orion-sources summary { cursor: pointer; margin-top: 3px; }
   .cm-orion-sources a { color: #2563eb; text-decoration: underline; text-underline-offset: 2px; }
   .cm-orion-waiting { display: inline-flex; align-items: center; gap: 9px; color: #64748b; }
   .cm-orion-waiting-dots { display: inline-flex; align-items: center; gap: 4px; }
@@ -145,7 +146,7 @@
   }
 
   function waitingMarkup() {
-    return '<span class="cm-orion-waiting" role="status"><span>Orion is reviewing the deal stack</span><span class="cm-orion-waiting-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>';
+    return '<span class="cm-orion-waiting" role="status"><span>Orion is checking the saved answers and the agreements</span><span class="cm-orion-waiting-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>';
   }
 
   function pause(ms) {
@@ -177,19 +178,23 @@
     return bubble;
   }
 
-  function renderSources(matches) {
-    if (!Array.isArray(matches) || !matches.length) return "";
-    const lines = matches.map((match, index) => {
+  /* The deals whose saved answers were used, then the passages, each opening the agreement. */
+  function renderSources(result) {
+    const link = (id, label) => id ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">${escapeHtml(label)}</a>` : escapeHtml(label);
+    const deals = (Array.isArray(result.deals) ? result.deals : []).map((deal) => {
+      const seen = (deal.fields || []).slice(0, 4).map((field) => `${escapeHtml(field.name)}, p. ${escapeHtml(field.page)}`).join("; ");
+      return `<div>[${escapeHtml(deal.tag)}] ${link(deal.file_id, deal.company_name)} · saved answers${seen ? ` (${seen})` : ""}</div>`;
+    });
+    const passages = (Array.isArray(result.matches) ? result.matches : []).map((match, index) => {
       const metadata = match && match.metadata ? match.metadata : {};
       const label = metadata.company_name || metadata.deal_title || metadata.file_name || match.id || `Source ${index + 1}`;
-      const chunk = metadata.chunk_id ? ` · chunk ${escapeHtml(metadata.chunk_id)}` : "";
-      if (metadata.file_id) {
-        const url = `https://drive.google.com/file/d/${encodeURIComponent(metadata.file_id)}/view`;
-        return `<div>[Source ${index + 1}] <a href="${url}" target="_blank" rel="noopener">${escapeHtml(label)}</a>${chunk}</div>`;
-      }
-      return `<div>[Source ${index + 1}] ${escapeHtml(label)}${chunk}</div>`;
+      const where = [metadata.heading, metadata.page && `p. ${metadata.page}`].filter(Boolean).map(escapeHtml).join(", ");
+      return `<div>[${escapeHtml(match.tag || `Source ${index + 1}`)}] ${link(metadata.file_id, label)}${where ? ` · ${where}` : ""}</div>`;
     });
-    return `<div class="cm-orion-sources"><strong>Sources</strong>${lines.join("")}</div>`;
+    const lines = [...deals, ...passages], read = Number(result.deals_read) || 0;
+    if (!lines.length) return read > 2 ? `<div class="cm-orion-sources"><strong>Sources</strong><div>Saved answers from ${read} deals</div></div>` : "";
+    const shown = lines.slice(0, 8), rest = lines.slice(8);
+    return `<div class="cm-orion-sources"><strong>Sources</strong>${shown.join("")}${rest.length ? `<details><summary>${rest.length} more</summary>${rest.join("")}</details>` : ""}</div>`;
   }
 
   function openPanel() {
@@ -199,7 +204,7 @@
     scrim.setAttribute("aria-hidden", "false");
     button.setAttribute("aria-expanded", "true");
     if (!chatWindow.dataset.greeted) {
-      addMessage("assistant", "**OrionGPT is live.** Ask a question about any ingested Capital Markets deal or credit agreement.");
+      addMessage("assistant", "**Ask about one deal, or all of them.** For example:\n- Which deals have no financial covenant?\n- Compare Dollar Tree and Choice Hotels\n- What does Mohawk's covenant say?");
       chatWindow.dataset.greeted = "true";
     }
     window.setTimeout(() => input.focus(), 180);
@@ -214,12 +219,14 @@
     button.focus();
   }
 
+  const turns = []; // the last few questions, so a follow-up makes sense
+
   async function askOrion(question) {
     const response = await fetch(`${API_BASE}/capmarkets/ask-orion`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, top_k: 8 })
+      body: JSON.stringify({ question, top_k: 8, history: turns.slice(-3) })
     });
     if (response.status === 401 || response.status === 403) {
       location.replace(`/capmarkets/signin/signin.html?next=${encodeURIComponent(location.pathname)}`);
@@ -250,7 +257,8 @@
     try {
       const result = await askOrion(question);
       await typeResponse(answerBubble, result.answer || "Orion did not return an answer.");
-      answerBubble.innerHTML += renderSources(result.matches);
+      answerBubble.innerHTML += renderSources(result);
+      turns.push({ question, answer: String(result.answer || "").slice(0, 900) });
     } catch (error) {
       answerBubble.innerHTML = renderText(`**Error:** ${error.message}`);
     } finally {
