@@ -120,11 +120,42 @@
   }
   const at = node => [node.sx, node.sy];
   const grow = () => Math.max(0.55, Math.min(2.2, 0.85 * Math.sqrt(zoom / 0.55)));
+  /* ---------- similar answers: the same thing said in different words ---------- */
+
+  let similar = false, groups = [];
+  const companies = dot => near.get(dot).filter(n => n.kind === "company");
+  function fingerprint(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, "0"); }
+  function gather() {
+    const found = new Map(nodes.filter(n => n.kind === "answer").map(n => [fingerprint(n.id), n]));
+    groups = (window.ORION_SIMILAR || []).map(g => ({ ...g, dots: g.same.map(id => found.get(id)).filter(Boolean), other: found.get(g.close) })).filter(g => g.dots.length > 1);
+  }
+  const groupOf = node => (similar && node ? groups.find(g => g.dots.includes(node)) : null);
+  const spread = (list, lit) => { list.forEach(g => g.dots.forEach(dot => { lit.add(dot); near.get(dot).forEach(n => lit.add(n)); })); return lit; };
+  function matchList() {
+    if (!groups.length) return `<div class="placeholder">No similar answers in this view yet. Try all deals and all topics.</div>`;
+    return `<div class="placeholder"><strong>${groups.length} matches so far,</strong> picked by AI from the first ten deals. Click one to compare the wording.</div>` + groups.map(g => `<button class="linked" type="button" data-id="${esc(g.dots[0].id)}">${esc(g.say)}<br><small>${new Set(g.dots.flatMap(companies)).size} deals</small></button>`).join("");
+  }
+  function compare(group) {
+    const quote = dot => `<div class="found"><span class="k">${esc(companies(dot).map(n => n.label).join(" and "))}</span><br><span class="v">${esc(dot.label)}</span></div>`;
+    const term = near.get(group.dots[0]).find(n => n.kind === "term");
+    return `<div class="detail-title">${esc(group.say)}</div><div class="detail-sub">${esc(term?.label || "")}</div><div class="found-head" style="color:#6d28d9">Means the same thing</div>${group.dots.map(quote).join("")}`
+      + (group.other ? `<div class="found-head" style="color:#b45309">Close, but not a match</div>${quote(group.other)}<div class="placeholder" style="margin-top:4px"><strong>Why not:</strong> ${esc(group.why)}</div>` : "")
+      + `<div class="tags"><button class="view-button" type="button" data-matches>Back to all matches</button></div>`;
+  }
+  function join() {
+    const chosen = groupOf(selected), list = selected ? (chosen ? [chosen] : []) : hits ? [] : groups;
+    ctx.strokeStyle = "#7c3aed"; ctx.globalAlpha = chosen ? 0.55 : 0.16; ctx.lineWidth = 1; ctx.beginPath();
+    list.forEach(g => g.dots.forEach(dot => companies(dot).forEach(n => { ctx.moveTo(dot.sx, dot.sy); ctx.lineTo(n.sx, n.sy); }))); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.setLineDash([2, 4]); ctx.lineCap = "round"; ctx.beginPath();
+    list.forEach(g => g.dots.forEach((a, i) => g.dots.slice(i + 1).forEach(b => { ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }))); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "butt";
+  }
+
   // What stays bright: the chosen dot and everything it connects to.
   function around() {
     const lit = new Set([selected, ...near.get(selected)]);
     // An answer lights up its companies and its term; the term then shows its topic.
     if (selected.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
+    const group = groupOf(selected); if (group) spread([group], lit);
     return lit;
   }
 
@@ -137,7 +168,7 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00011; lastFrame = now; } else lastFrame = performance.now();
     project();
-    const lit = selected ? around() : hits, scale = grow();
+    const lit = selected ? around() : hits || (similar && groups.length ? spread(groups, new Set()) : null), scale = grow();
     // While a dot is chosen, the other dots found by Find stay half bright, so the next one can be clicked.
     const level = node => (!lit || lit.has(node) ? 2 : hits?.has(node) ? 1 : 0);
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
@@ -150,6 +181,7 @@
       band.forEach(link => { ctx.moveTo(link.source.sx, link.source.sy); ctx.lineTo(link.target.sx, link.target.sy); }); ctx.stroke();
     });
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
+    if (similar) join();
     [0, 1, 2].forEach(layer => DRAW_ORDER.forEach(kind => {
       ctx.fillStyle = KINDS[kind].color;
       [0, 1, 2].forEach(bright => {
@@ -195,6 +227,8 @@
 
   function detail() {
     const box = $("nodeDetail");
+    if (similar && !selected && !hits) { box.className = ""; box.innerHTML = matchList(); return; }
+    if (groupOf(selected)) { box.className = ""; box.innerHTML = compare(groupOf(selected)); return; }
     if (!selected) { box.className = "placeholder"; box.textContent = hits ? (hits.size ? `${count(hits.size)} dots match. Click one to see what it connects to.` : "Nothing matches. Try another word.") : "Click a dot to see what it is, where it came from and which deals share it."; return; }
     const around = near.get(selected), of = kind => around.filter(node => node.kind === kind).sort((a, b) => (b.where?.length || 0) - (a.where?.length || 0) || a.label.localeCompare(b.label));
     let html = `<div class="detail-title">${esc(title(selected))}</div><div class="detail-sub">${KINDS[selected.kind].name}</div>`;
@@ -244,7 +278,7 @@
 
   function show(refreshing) {
     const chosen = selected?.id, gentle = choose();
-    selected = chosen ? byId.get(chosen) || null : null; hovered = null; find(true);
+    selected = chosen ? byId.get(chosen) || null : null; hovered = null; gather(); find(true);
     const name = (network.deals || []).find(d => d.file_id === deal)?.name;
     $("mapTitle").textContent = [deal ? name || "One deal" : "All deals", topic].filter(Boolean).join(" · ");
     $("mapSubtitle").textContent = deal ? "One deal, with the section each answer came from." : "Click a dot to light up everything it connects to.";
@@ -305,7 +339,7 @@
   canvas.addEventListener("pointerleave", () => { if (hovered && !drag) { hovered = null; draw(); } });
   canvas.addEventListener("wheel", event => { event.preventDefault(); const box = canvas.getBoundingClientRect(); zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), event.clientX - box.left, event.clientY - box.top); }, { passive: false });
   canvas.addEventListener("keydown", event => { const step = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[event.key]; if (step) { event.preventDefault(); yaw += step[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + step[1])); draw(); } else if (event.key === "+" || event.key === "=") zoomBy(1.3); else if (event.key === "-") zoomBy(1 / 1.3); else if (event.key === "Escape" && selected) pick(null); });
-  document.querySelector(".side").addEventListener("click", event => { const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
+  document.querySelector(".side").addEventListener("click", event => { if (event.target.closest("[data-matches]")) { pick(null); return; } const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
   $("dealFilter").addEventListener("change", event => open(event.target.value));
   $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
   $("find").addEventListener("input", () => find());
@@ -321,6 +355,7 @@
   $("namesBtn").addEventListener("click", () => { names = !names; $("namesBtn").setAttribute("aria-pressed", String(names)); $("namesBtn").textContent = `Names: ${names ? "On" : "Off"}`; draw(); });
   canvas.addEventListener("contextmenu", event => event.preventDefault());
   $("spinBtn").addEventListener("click", () => { spinning = !spinning; $("spinBtn").setAttribute("aria-pressed", String(spinning)); $("spinBtn").textContent = `Auto rotate: ${spinning ? "On" : "Off"}`; lastFrame = performance.now(); draw(); });
+  $("similarBtn").addEventListener("click", () => { similar = !similar; $("similarBtn").setAttribute("aria-pressed", String(similar)); $("similarBtn").textContent = `Similar answers: ${similar ? "On" : "Off"}`; selected = null; if (similar) { hits = null; $("find").value = ""; } detail(); draw(); });
   $("zoomIn").addEventListener("click", () => zoomBy(1.4)); $("zoomOut").addEventListener("click", () => zoomBy(1 / 1.4));
   $("resetBtn").addEventListener("click", () => { touched = false; yaw = pitch = 0; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });
   $("refreshBtn").addEventListener("click", () => load()); $("autoRefresh").addEventListener("change", configure);
