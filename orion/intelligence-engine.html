@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orion — Intelligence Engine</title>
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/jditomaso1/private-credit-marketing/main/img/favicon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/orion/intelligence-engine.css">
+<script defer src="/orion/intelligence-models.js"></script><script defer src="/orion/intelligence-engine.js"></script>
+</head>
+<body class="ie-shell">
+<div id="sidebar-placeholder"></div>
+<script>
+async function injectSidebar(){
+  const res=await fetch("/orion/sidebar.html"); if(!res.ok)return;
+  document.getElementById("sidebar-placeholder").innerHTML=await res.text();
+  window.toggleSection=id=>{const s=document.getElementById(id),i=document.getElementById("icon-"+id);if(!s||!i)return;s.classList.toggle("hidden");i.style.transform=s.classList.contains("hidden")?"rotate(0deg)":"rotate(90deg)"};
+  document.getElementById("orion")?.classList.remove("hidden");const icon=document.getElementById("icon-orion");if(icon)icon.style.transform="rotate(90deg)";
+  const active=document.querySelector('a[href="/orion/intelligence-engine.html"]');active?.classList.add("bg-blue-50","text-blue-700");active?.setAttribute("aria-current","page");
+}
+injectSidebar().catch(()=>{});
+</script>
+<main class="ie-main">
+<h1 class="ie-title">Intelligence Engine</h1>
+<p class="ie-sub">Centralized model selection and processing economics across Orion.</p>
+<div class="ie-notice"><strong>Frontend preview.</strong> Selection is saved in this browser for demonstration only. Existing production processing is unchanged; no provider connections are activated.</div>
+<nav class="ie-tabs" aria-label="Intelligence Engine sections">
+<button type="button" data-tab="configuration" aria-selected="true">Configuration</button>
+<button type="button" data-tab="providers" aria-selected="false">Providers</button>
+<button type="button" data-tab="performance" aria-selected="false">Performance</button>
+</nav>
+<section id="configuration" data-panel>
+  <div class="ie-grid">
+    <div class="ie-card">
+      <h2>Model configuration</h2>
+      <p class="ie-meta">One proposed platform default, shared by all Orion workflows.</p>
+      <label class="ie-field" for="ie-provider">LLM provider</label>
+      <select class="ie-select" id="ie-provider"></select>
+      <label class="ie-field" for="ie-model">Model version</label>
+      <select class="ie-select" id="ie-model"></select>
+      <hr class="ie-rule">
+      <h3 id="ie-model-name"></h3>
+      <div id="ie-tags"></div>
+      <p class="ie-detail" id="ie-description"></p>
+      <p class="ie-meta" id="ie-uses"></p>
+      <div class="ie-split">
+        <div class="ie-stat"><small>Context window</small><strong id="ie-context">—</strong></div>
+        <div class="ie-stat"><small>Max output tokens</small><strong id="ie-maxout">—</strong></div>
+      </div>
+      <p class="ie-meta" id="ie-source"></p>
+      <hr class="ie-rule">
+      <button class="ie-btn" id="ie-save" type="button">Save preview default</button>
+      <div class="ie-state" role="status">Saved preview selection: <strong id="ie-saved">Not configured</strong></div>
+    </div>
+    <div class="ie-card">
+      <h2>Processing economics</h2>
+      <p class="ie-meta">Reference API pricing · USD per 1 million tokens</p>
+      <div class="ie-split">
+        <div class="ie-stat"><small>Input tokens</small><strong id="ie-input-rate">—</strong></div>
+        <div class="ie-stat"><small>Output tokens</small><strong id="ie-output-rate">—</strong></div>
+      </div>
+      <p class="ie-meta" id="ie-rate-note"></p>
+      <hr class="ie-rule">
+      <h3>Estimate job cost</h3>
+      <div class="ie-split">
+        <div><label class="ie-field" for="ie-input">Input tokens</label><input class="ie-input" id="ie-input" type="number" min="0" step="1" value="500000"></div>
+        <div><label class="ie-field" for="ie-output">Output tokens</label><input class="ie-input" id="ie-output" type="number" min="0" step="1" value="25000"></div>
+      </div>
+      <div class="ie-total"><small>Estimated token cost</small><strong id="ie-total">—</strong><span class="ie-meta" id="ie-breakdown"></span></div>
+      <p class="ie-meta">Base-rate illustration for aggregate job tokens; not a quote or per-request capacity guarantee. Excludes caching, tier adjustments, tool/search fees, retries, infrastructure and other charges.</p>
+      <p class="ie-meta" id="ie-context-note"></p>
+    </div>
+  </div>
+</section>
+<section id="providers" data-panel hidden>
+  <div class="ie-card"><h2>Provider catalog</h2><p class="ie-meta">OpenAI, Anthropic and Google are the proposed first integrations. All choices are browsing-only in this preview.</p><div class="ie-scroll"><table class="ie-table"><thead><tr><th>Provider</th><th>Model / mode choices</th><th>Integration plan</th><th>Connection</th></tr></thead><tbody id="ie-providers"></tbody></table></div></div>
+</section>
+<section id="performance" data-panel hidden>
+  <div class="ie-card"><h2>Credit-specific performance</h2><p class="ie-meta">Independent benchmarks will be populated after integration and testing on Orion's document sets.</p><table class="ie-table"><thead><tr><th>Metric</th><th>Status</th></tr></thead><tbody><tr><td>Field-level extraction accuracy</td><td>Not measured</td></tr><tr><td>Source citation accuracy</td><td>Not measured</td></tr><tr><td>Structured output reliability</td><td>Not measured</td></tr><tr><td>Average processing time</td><td>Not measured</td></tr><tr><td>Average cost per document</td><td>Not measured</td></tr><tr><td>Credit reasoning performance</td><td>Not measured</td></tr></tbody></table></div>
+</section>
+</main>
+</body>
+</html>
