@@ -20,6 +20,7 @@
     .deal-list{display:flex;flex-direction:column;gap:8px}.deal{border-left:3px solid var(--deal-color);padding:7px 8px;background:#fafbfc;border-radius:0 8px 8px 0}.deal-name{font-size:10.5px;font-weight:650}.deal-meta{font-size:9px;color:#64748b;margin-top:3px}.source-note{font-size:9.5px;color:#64748b;line-height:1.6}.source-note strong{color:#334155}.method{margin-top:14px;padding:11px 13px;background:#fff;border:1px solid #e5e9ef;border-radius:12px;color:#64748b;font-size:9.5px;line-height:1.55}.error{color:#b91c1c}
     @media(max-width:1050px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}#plot{height:560px}}
     @media(max-width:850px){#sidebar-placeholder{display:none}.mainwrap{margin-left:0;padding:18px}.header{display:block}.live{margin-top:10px}.stats{grid-template-columns:repeat(2,1fr)}.side{grid-template-columns:1fr}.control{width:100%}.toolbar .spacer{display:none}#plot{height:500px}}
+    .found-head{font-size:10.5px;font-weight:700;margin:12px 0 2px}.found{padding:6px 0;border-top:1px solid #eef1f5;font-size:10.5px;line-height:1.5}.found .k{color:#64748b}.found .v{overflow-wrap:anywhere}.check-this{background:#fff7ed;color:#a34c0a;border:1px solid #fed7aa;border-radius:6px;padding:0 5px;font-size:9px;font-weight:600;white-space:nowrap}
   </style>
 </head>
 <body>
@@ -44,7 +45,7 @@
 
     <section class="toolbar" aria-label="Network controls">
       <div class="control"><label for="dealFilter">Deal</label><select id="dealFilter"><option value="all">All deals</option></select></div>
-      <div class="control"><label for="tagFilter">Document tag</label><select id="tagFilter"><option value="all">All tags</option></select></div>
+      <div class="control"><label for="tagFilter">Topic</label><select id="tagFilter"><option value="all">All topics</option></select></div>
       <div class="spacer"></div>
       <button class="view-button" id="fibersBtn" type="button" aria-pressed="true">Fibers: On</button>
       <button class="view-button" id="positionsBtn" type="button" aria-pressed="false">1,536 Positions: Off</button>
@@ -62,7 +63,7 @@
       </section>
 
       <aside class="side">
-        <section class="panel"><h3>Selected node</h3><div id="nodeDetail" class="placeholder">Select a point to inspect its deal, document tags, vector reference and source-text preview.</div></section>
+        <section class="panel"><h3>Selected node</h3><div id="nodeDetail" class="placeholder">Select a point to see its section and page, what Orion found there, and the source text.</div></section>
         <section class="panel"><h3>Deals in view</h3><div class="deal-list" id="dealList"><div class="placeholder">Loading deals…</div></div></section>
         <section class="panel"><h3>Live source</h3><div class="source-note" id="sourceNote"><strong>Render PostgreSQL</strong><br>Waiting for the protected API…</div></section>
       </aside>
@@ -86,7 +87,7 @@
     function populateFilters(){
       const deal=document.getElementById("dealFilter"),tag=document.getElementById("tagFilter");
       deal.innerHTML=`<option value="all">All deals</option>`+(network.documents||[]).map(document=>`<option value="${esc(document.file_id)}">${esc(document.company_name||document.deal_title||document.file_id)}</option>`).join("");
-      tag.innerHTML=`<option value="all">All tags</option>`+(network.tags||[]).map(value=>`<option value="${esc(value)}">${esc(value.replaceAll("_"," "))}</option>`).join("");
+      tag.innerHTML=`<option value="all">All topics</option>`+(network.tags||[]).map(value=>`<option value="${esc(value)}">${esc(value.replaceAll("_"," "))}</option>`).join("");
       deal.value=(network.documents||[]).some(document=>document.file_id===dealFilter)?dealFilter:"all";dealFilter=deal.value;
       tag.value=(network.tags||[]).includes(tagFilter)?tagFilter:"all";tagFilter=tag.value;
     }
@@ -96,9 +97,22 @@
       const visible=new Set(nodes.map(node=>node.file_id));const documents=(network.documents||[]).filter(document=>visible.has(document.file_id));
       document.getElementById("dealList").innerHTML=documents.length?documents.map(document=>`<div class="deal" style="--deal-color:${documentColor(document.file_id)}"><div class="deal-name">${esc(document.company_name||document.deal_title||document.file_id)}</div><div class="deal-meta">${esc(document.security||"Credit agreement")} · ${compact(nodes.filter(node=>node.file_id===document.file_id).length)} of ${compact(document.chunk_count)} pieces shown</div><div class="deal-meta mono">${esc(document.file_vector_id||"Pinecone mapping pending")}</div></div>`).join(""):`<div class="placeholder">No deals match the selected filters.</div>`;
     }
-    function nodeHover(node){const metadata=node.metadata||{};const rows=[["Deal",metadata.deal_title],["Company",metadata.company_name],["Industry",metadata.industry],["Security",metadata.security],["Section",metadata.section],["Page",metadata.page_start],["Tags",(node.tags||[]).join(", ")],["Dimensions",node.embedding_dimensions]];return `<b>${esc(node.label)}</b><br>`+rows.filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()).map(([label,value])=>`${label}: ${esc(value)}`).join("<br>")}
+    const short=(value,size)=>{const text=String(value??"");return text.length>size?`${text.slice(0,size).trimEnd()}…`:text};
+    const pages=metadata=>metadata.page_start?(metadata.page_end>metadata.page_start?`${metadata.page_start}–${metadata.page_end}`:String(metadata.page_start)):"";
+    function nodeHover(node){
+      const metadata=node.metadata||{},answers=node.answers||[],where=[metadata.section,pages(metadata)&&`page ${pages(metadata)}`].filter(Boolean).join(", ");
+      const lines=answers.slice(0,3).map(answer=>`${esc(answer.name)}: ${esc(short(answer.value,60))}`);
+      if((node.answer_count||0)>3)lines.push(`+${node.answer_count-3} more`);
+      if(!lines.length)lines.push(node.older_run?"Older run: no extracted terms yet":"No extracted term in this section");
+      return [`<b>${esc(metadata.company_name||node.label)}</b>`,where&&esc(short(where,80)),...lines].filter(Boolean).join("<br>");
+    }
     function renderDetail(node){
-      const metadata=node.metadata||{};document.getElementById("nodeDetail").innerHTML=`<div class="detail-title">${esc(node.label)}</div><div class="detail-sub mono">${esc(node.id)}</div><div class="kv"><div class="k">Company</div><div class="v">${esc(metadata.company_name||"—")}</div><div class="k">Deal</div><div class="v">${esc(metadata.deal_title||"—")}</div><div class="k">Industry</div><div class="v">${esc(metadata.industry||"—")}</div><div class="k">Security</div><div class="v">${esc(metadata.security||"—")}</div><div class="k">Section</div><div class="v">${esc(metadata.section||"—")}</div><div class="k">Page</div><div class="v">${esc(metadata.page_start?(metadata.page_end>metadata.page_start?`${metadata.page_start}–${metadata.page_end}`:metadata.page_start):"—")}</div><div class="k">Vector</div><div class="v mono">${esc(node.vector_id||"—")}</div><div class="k">Dimensions</div><div class="v mono">${compact(node.embedding_dimensions)}</div></div><div class="tags">${(node.tags||[]).map(tag=>`<span class="tag">${esc(tag.replaceAll("_"," "))}</span>`).join("")}</div><div class="preview">${esc(node.text_preview||"No preview available.")}</div>`;
+      const metadata=node.metadata||{},answers=node.answers||[],row=(name,value)=>value?`<div class="k">${name}</div><div class="v">${esc(value)}</div>`:"";
+      const more=(node.answer_count||0)-answers.length;
+      const found=answers.length
+        ?answers.map(answer=>`<div class="found"><div class="k">${esc(answer.name)}${answer.item?` · ${esc(short(answer.item,60))}`:""}</div><div class="v"><b>${esc(answer.value)}</b>${answer.check?` <span class="check-this">Double-check</span>`:""}</div></div>`).join("")+(more>0?`<div class="placeholder">+${more} more on the Extracted Data page</div>`:"")
+        :`<div class="placeholder">${node.older_run?"This agreement was run with the older version. Run it again to see its terms here.":"Orion did not take a term from this section."}</div>`;
+      document.getElementById("nodeDetail").innerHTML=`<div class="detail-title">${esc(metadata.company_name||node.label)}</div><div class="detail-sub">${esc(metadata.section||"Section not recorded")}</div><div class="kv">${row("Page",pages(metadata))}${row("Deal",short(metadata.deal_title,120))}${row("Security",metadata.security)}${row("Industry",metadata.industry)}</div><div class="found-head">What Orion found here</div>${found}<div class="tags">${(node.tags||[]).map(tag=>`<span class="tag">${esc(tag)}</span>`).join("")}</div><div class="preview">${esc(node.text_preview||"No preview available.")}</div>`;
     }
     function renderNetwork(){
       const nodes=nodesInView(),visibleIds=new Set(nodes.map(node=>node.id)),edges=(network.edges||[]).filter(edge=>visibleIds.has(edge.source)&&visibleIds.has(edge.target)),byId=new Map(nodes.map(node=>[node.id,node]));
