@@ -120,6 +120,14 @@
   }
   const at = node => [node.sx, node.sy];
   const grow = () => Math.max(0.55, Math.min(2.2, 0.85 * Math.sqrt(zoom / 0.55)));
+  // What stays bright: the chosen dot and everything it connects to.
+  function around() {
+    const lit = new Set([selected, ...near.get(selected)]);
+    // An answer lights up its companies and its term; the term then shows its topic.
+    if (selected.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
+    return lit;
+  }
+
   function draw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 
   function paint() {
@@ -129,9 +137,9 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00011; lastFrame = now; } else lastFrame = performance.now();
     project();
-    const lit = selected ? new Set([selected, ...near.get(selected)]) : hits, scale = grow();
-    // An answer lights up its companies and its term; the term then shows its topic.
-    if (selected?.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
+    const lit = selected ? around() : hits, scale = grow();
+    // While a dot is chosen, the other dots found by Find stay half bright, so the next one can be clicked.
+    const level = node => (!lit || lit.has(node) ? 2 : hits?.has(node) ? 1 : 0);
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
     // Lines to a company are fainter than the branches, and lines at the back are fainter than those in front.
     const bands = [[], [], [], [], [], []];
@@ -144,10 +152,10 @@
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
     [0, 1, 2].forEach(layer => DRAW_ORDER.forEach(kind => {
       ctx.fillStyle = KINDS[kind].color;
-      [false, true].forEach(bright => {
-        ctx.globalAlpha = lit && !bright ? 0.1 : lit ? 1 : [0.38, 0.72, 1][layer]; ctx.beginPath();
+      [0, 1, 2].forEach(bright => {
+        ctx.globalAlpha = lit ? [0.1, 0.5, 1][bright] : [0.38, 0.72, 1][layer]; ctx.beginPath();
         nodes.forEach(node => {
-          if (node.kind !== kind || (node.near > 0.6 ? 2 : node.near > 0.4 ? 1 : 0) !== layer || (lit ? lit.has(node) : true) !== bright) return;
+          if (node.kind !== kind || (node.near > 0.6 ? 2 : node.near > 0.4 ? 1 : 0) !== layer || level(node) !== bright) return;
           const x = node.sx, y = node.sy, r = node.r * scale * node.f * (lit && bright && kind === "answer" ? 1.5 : 1); if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return;
           ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
         });
@@ -208,7 +216,7 @@
     box.className = ""; box.innerHTML = html;
   }
 
-  function pick(node) { selected = node === selected ? null : node; if (selected) hits = null; detail(); draw(); }
+  function pick(node) { selected = node === selected ? null : node; detail(); draw(); }
 
   /* ---------- numbers, menus and status ---------- */
 
@@ -279,7 +287,9 @@
 
   function under(event) {
     const box = canvas.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top, scale = grow(); let best = null, reach = event.pointerType === "touch" ? 20 : 11;
-    nodes.forEach(node => { const [a, b] = at(node), gap = Math.hypot(a - x, b - y) - node.r * scale * node.f * 0.7 + (1 - node.near) * 5; if (gap < reach) { reach = gap; best = node; } }); return best;
+    // During a search the faded dots count as empty space, so a click there goes back to the matches.
+    const lit = selected && hits?.size ? around() : null, live = hits?.size ? node => hits.has(node) || lit?.has(node) : () => true;
+    nodes.forEach(node => { if (!live(node)) return; const [a, b] = at(node), gap = Math.hypot(a - x, b - y) - node.r * scale * node.f * 0.7 + (1 - node.near) * 5; if (gap < reach) { reach = gap; best = node; } }); return best;
   }
   function zoomBy(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) { touched = true; const next = Math.max(0.05, Math.min(12, zoom * factor)), k = next / zoom; panX = x - (x - panX) * k; panY = y - (y - panY) * k; zoom = next; draw(); }
   const fingers = new Map(); let drag = null, pinch = 0;
@@ -299,6 +309,7 @@
   $("dealFilter").addEventListener("change", event => open(event.target.value));
   $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
   $("find").addEventListener("input", () => find());
+  $("find").addEventListener("keydown", event => { if (event.key === "Enter") find(); });
   $("sharedBtn").addEventListener("click", () => { sharedOnly = !sharedOnly; $("sharedBtn").setAttribute("aria-pressed", String(sharedOnly)); $("sharedBtn").textContent = `Shared answers only: ${sharedOnly ? "On" : "Off"}`; if (!network) return; touched = false; if (deal) { deal = ""; open(""); } else { show(false); status(); } });
   const markLayout = () => document.querySelectorAll("[data-layout]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
   document.querySelectorAll("[data-layout]").forEach(button => button.addEventListener("click", () => {
