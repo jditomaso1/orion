@@ -62,8 +62,34 @@
     return kept > nodes.length * 0.6;
   }
 
+  // The heavy arithmetic runs in layout-worker.js. If a browser cannot start it, the page does the work itself, as before.
+  let worker, job = 0, glide = null;
+  function helper() {
+    if (worker !== undefined) return worker;
+    try {
+      worker = new Worker(window.ORION_LAYOUT_WORKER || "/capmarkets/ontology-network/layout-worker.js");
+      worker.onerror = () => { worker = null; if (nodes.length) settle(false); };
+      worker.onmessage = ({ data }) => {
+        if (data.job !== job || data.spots.length !== nodes.length * 3) return;
+        glide = data; if (calm && !data.done) return; draw();
+      };
+    } catch (error) { worker = null; }
+    return worker;
+  }
+  function halt() { job++; glide = null; simulation?.stop(); }
+  // Dots ease toward their newest positions rather than jumping.
+  function ease() {
+    if (!glide) return false;
+    const { spots, done } = glide, step = calm ? 1 : 0.35; let furthest = 0;
+    nodes.forEach((node, i) => {
+      const x = spots[i * 3] - node.x, y = spots[i * 3 + 1] - node.y, z = spots[i * 3 + 2] - node.z; furthest = Math.max(furthest, Math.abs(x), Math.abs(y), Math.abs(z));
+      node.x += x * step; node.y += y * step; node.z += z * step;
+    });
+    if (furthest < 0.4 || calm) glide = null;
+    fit(); return Boolean(glide);
+  }
   function settle(gentle) {
-    simulation?.stop();
+    halt();
     const degree = node => near.get(node).length;
     const companyLine = link => link.source.kind === "company" || link.target.kind === "company";
     const sharedLine = link => (link.source.where || link.target.where || []).length > 1;
@@ -82,6 +108,16 @@
       pull: link => (companyLine(link) ? 0.1 : 0.8 / Math.max(1, fewest(link))),
       x: () => 0.035, y: () => 0.045
     };
+    if (helper()) {
+      const list = value => Float32Array.from(nodes, value), wires = value => Float32Array.from(links, value); nodes.forEach((node, i) => { node.place = i; });
+      const place = end => (typeof end === "object" ? end : byId.get(end)).place;
+      worker.postMessage({
+        job, alpha: gentle ? 0.25 : 1, libs: [...document.querySelectorAll('script[src*="/d3-"]')].map(script => script.src),
+        x: list(n => n.x), y: list(n => n.y), z: list(n => n.z), r: list(n => n.r), push: list(n => shape.push[n.kind]), pullX: list(shape.x), pullY: list(shape.y),
+        from: Uint32Array.from(links, l => place(l.source)), to: Uint32Array.from(links, l => place(l.target)), length: wires(shape.length), pull: wires(shape.pull)
+      });
+      fit(); draw(); return;
+    }
     simulation = d3.forceSimulation(nodes, 3)
       .force("link", d3.forceLink(links).distance(shape.length).strength(shape.pull))
       .force("push", d3.forceManyBody().strength(node => shape.push[node.kind]).theta(0.8).distanceMax(1100))
@@ -167,6 +203,7 @@
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
     if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00011; lastFrame = now; } else lastFrame = performance.now();
+    const moving = ease();
     project();
     const lit = selected ? around() : hits || (similar && groups.length ? spread(groups, new Set()) : null), scale = grow();
     // While a dot is chosen, the other dots found by Find stay half bright, so the next one can be clicked.
@@ -197,7 +234,7 @@
     ctx.globalAlpha = 1;
     nodes.forEach(node => { if (fresh.has(node.file_id)) { const [x, y] = at(node); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, node.r * scale + 6, 0, 6.2832); ctx.stroke(); } });
     if (names || lit || hovered) label(lit, scale, width);
-    if (spinning && !document.hidden) draw();
+    if ((spinning || moving) && !document.hidden) draw();
   }
 
   const title = node => (node.kind === "answer" ? `${near.get(node)?.find(n => n.kind === "term")?.label || "Answer"}: ${node.label}` : node.label);
@@ -284,7 +321,7 @@
     $("mapSubtitle").textContent = deal ? "One deal, with the section each answer came from." : "Click a dot to light up everything it connects to.";
     const message = $("plotMessage"), empty = !nodes.length; message.textContent = empty ? "No agreements have been read yet." : ""; message.classList.toggle("show", empty);
     canvas.setAttribute("aria-label", `Network of ${nodes.length} dots and ${links.length} lines for ${$("mapTitle").textContent}`);
-    detail(); if (!empty) settle(refreshing || gentle); else { simulation?.stop(); draw(); }
+    detail(); if (!empty) settle(refreshing || gentle); else { halt(); draw(); }
   }
 
   /* ---------- live data ---------- */
