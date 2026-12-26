@@ -106,6 +106,39 @@
     .json{ margin:7px 0 0; max-width:420px; max-height:210px; overflow:auto; white-space:pre-wrap; word-break:break-word; font:10px/1.45 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; color:#334155; }
     .nowrap{ white-space:nowrap; }
     .empty{ padding:24px 12px; text-align:center; color:#64748b; }
+
+    /* Agreement results table */
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 12px; }
+    .controls select,.controls input[type=search]{ border:1px solid #dbe3ec; background:#fff; color:#17324d; border-radius:9px; padding:8px 10px; font:500 12px 'Poppins',sans-serif; max-width:100%; }
+    .controls label{ display:inline-flex; gap:6px; align-items:center; font-size:12px; color:#36536e; }
+    .results-wrap{ max-height:560px; }
+    #resultsTable{ width:max-content; }
+    #resultsTable thead th{ position:sticky; z-index:2; min-width:130px; max-width:240px; }
+    #resultsTable thead tr:first-child th{ top:0; height:30px; padding:0 10px; background:#06345b; color:#fff; vertical-align:middle; border-right:1px solid #2b5679; }
+    #resultsTable thead tr:first-child th span{ position:sticky; left:240px; white-space:nowrap; }
+    #resultsTable thead tr:nth-child(2) th{ top:30px; }
+    #resultsTable .pin{ position:sticky; left:0; z-index:1; background:#fff; width:200px; min-width:200px; max-width:200px; border-right:1px solid #dbe3ec; }
+    #resultsTable thead .pin{ z-index:3; background:#fafafa; }
+    #resultsTable thead tr:first-child .pin{ background:#06345b; }
+    #resultsTable tbody td{ max-width:240px; overflow-wrap:anywhere; line-height:1.45; }
+    #resultsTable td[data-field]{ cursor:pointer; }
+    #resultsTable td[data-field]:hover{ background:#f3f8fc; }
+    .open-company{ border:0; background:none; padding:0; text-align:left; color:#1d4ed8; font:700 12.5px/1.4 'Poppins',sans-serif; cursor:pointer; }
+    .open-company:hover{ text-decoration:underline; }
+    .more{ display:block; color:#64748b; font-size:10.5px; margin-top:2px; }
+    .quiet{ color:#94a3b8; }
+    .needs{ display:inline-block; background:#fff7ed; color:#a34c0a; border:1px solid #fed7aa; border-radius:6px; padding:1px 6px; font-size:10.5px; font-weight:600; }
+    .group-head{ margin:20px 0 4px; font-size:13px; font-weight:700; color:#06345b; }
+    .answer{ display:grid; grid-template-columns:220px minmax(0,1fr); gap:6px 18px; padding:11px 0; border-top:1px solid #edf1f5; font-size:12.5px; scroll-margin-top:16px; }
+    .answer.here{ background:#f3f8fc; box-shadow:0 0 0 8px #f3f8fc; }
+    .answer .name{ font-weight:600; }
+    .record + .record{ margin-top:10px; }
+    .record .val{ font-weight:600; color:#17324d; overflow-wrap:anywhere; }
+    .record .clause{ margin-top:3px; color:#4b5f75; font-size:11.5px; line-height:1.55; overflow-wrap:anywhere; }
+    .record .where{ margin-top:3px; color:#64748b; font-size:11px; }
+    .older > summary{ font-size:13px; }
+    .older > .table-wrap{ margin-top:12px; }
+    @media (max-width:700px){ .answer{ grid-template-columns:1fr; } #resultsTable .pin{ width:130px; min-width:130px; max-width:130px; } #resultsTable thead tr:first-child th span{ left:150px; } }
   </style>
 </head>
 
@@ -132,7 +165,7 @@
 
     <h1>Extracted Data</h1>
     <p class="sub">
-      A live, read-only snapshot of the structured summaries, chunk records, embeddings, and Pinecone mappings written by the Orion extraction pipeline.
+      Every term Orion extracted from each credit agreement, with the clause and page it came from. Live and read-only.
     </p>
     <div class="toolbar">
       <div class="sample-banner" id="dataBanner">Connecting to the Render API…</div>
@@ -152,9 +185,37 @@
     <!-- STATS -->
     <div class="stats" id="stats"></div>
 
-    <!-- RECORDS -->
+    <!-- AGREEMENT RESULTS -->
     <section class="panel">
-      <h2>Extracted documents</h2>
+      <h2>Credit agreements</h2>
+      <p class="desc" id="resultsMeta">Loading the extracted terms…</p>
+      <div class="controls">
+        <select id="groupPick" aria-label="Section of terms to show"><option value="">All sections</option></select>
+        <input type="search" id="fieldSearch" placeholder="Find a term, e.g. maturity" aria-label="Find a term">
+        <label><input type="checkbox" id="hideEmpty"> Hide columns with no answer</label>
+      </div>
+      <div class="table-wrap results-wrap">
+        <table id="resultsTable"><thead></thead><tbody><tr><td class="muted">Loading…</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <!-- ONE AGREEMENT -->
+    <section class="panel" id="detailPanel" hidden>
+      <div class="controls" style="margin:0 0 4px"><h2 id="detailTitle" style="margin:0"></h2><button class="refresh" id="detailClose" type="button">Close</button></div>
+      <p class="desc" id="detailMeta"></p>
+      <div class="controls">
+        <select id="detailShow" aria-label="Answers to show">
+          <option value="found">Found in the agreement</option>
+          <option value="review">Needs a person to check</option>
+          <option value="all">All terms</option>
+        </select>
+      </div>
+      <div id="detailBody"></div>
+    </section>
+
+    <!-- RECORDS -->
+    <section class="panel" id="olderPanel">
+      <details class="older" id="olderDetails"><summary>Older results</summary>
       <p class="desc" id="recordsMeta">Loading the database’s real extracted fields…</p>
       <div class="table-wrap">
         <table id="documentsTable">
@@ -162,6 +223,7 @@
           <tbody><tr><td class="muted">Loading…</td></tr></tbody>
         </table>
       </div>
+      </details>
     </section>
 
     <!-- CHUNKS -->
@@ -298,6 +360,237 @@
       document.getElementById("dbmeta").textContent = `${db.provider||"Render"} · ${db.engine||"PostgreSQL"} · ${db.schema||"public"}`;
     }
 
+    /* ---- Credit agreement results ---- */
+    const RESULTS_URL = `${API_BASE}/data/agreements`;
+    const STATUS_TEXT = {
+      not_in_the_agreement: "Not in the agreement", not_applicable: "Doesn’t apply",
+      referenced_but_not_filed: "In a document not filed", redacted: "Redacted",
+      not_found: "Not found", conflicting: "Conflicting", failed: "Not read"
+    };
+    const REVIEW = new Set(["not_found", "conflicting", "failed"]);
+    const results = { fields: [], rows: [], details: new Map(), open: null, asked: 0 };
+
+    function showDate(text){
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text));
+      if(!m) return String(text);
+      return `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m[2]-1]} ${Number(m[3])}, ${m[1]}`;
+    }
+    function showMoney(v){
+      const amount = typeof v.amount === "number"
+        ? ((!v.currency || v.currency === "USD") ? "$" : `${v.currency} `) + v.amount.toLocaleString("en-US") : "";
+      if(v.grower) return amount ? `${v.greater_of ? "Greater of " : ""}${amount} ${v.greater_of ? "and" : "plus"} ${v.grower}` : String(v.grower);
+      return amount;
+    }
+    function showAnswer(value, field){
+      if(value === null || value === undefined || value === "") return "";
+      if(Array.isArray(value)) return value.map(v=>showAnswer(v, field)).join("; ");
+      if(typeof value === "object"){
+        if("amount" in value && ("currency" in value || "grower" in value)) return showMoney(value);
+        return Object.entries(value).filter(([,v])=>v !== null && v !== "").map(([k,v])=>`${k.replace(/_/g," ")}: ${showAnswer(v, {})}`).join("; ");
+      }
+      if(typeof value === "number"){
+        if(field.type === "percent") return `${Number(value.toFixed(4))}%`;
+        if(field.type === "ratio") return `${value.toFixed(2)}x`;
+        return value.toLocaleString("en-US") + (field.unit ? ` ${field.unit}` : "");
+      }
+      if(value === true || value === false) return value ? "Yes" : "No";
+      const mixed = /^(?:([\s\S]*?):\s*)?(\{"[\s\S]*\})$/.exec(value);
+      if(mixed){ try{ return (mixed[1] ? `${mixed[1]}: ` : "") + showAnswer(JSON.parse(mixed[2]), field); }catch(e){ /* plain text after all */ } }
+      const text = field.type === "date" ? showDate(value) : String(value);
+      return field.type === "yes_no" ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+    }
+    function recordText(record, field){ return showAnswer(record.value, field) || record.summary || ""; }
+    function cut(text, size){ return text.length > size ? `${text.slice(0, size).trimEnd()}…` : text; }
+
+    /* The first columns: one plain answer each, put together from the saved fields. */
+    function first(row, id){
+      const field = results.byId.get(id), answer = row.answers[id];
+      if(!field || !answer || !(answer.records||[]).length) return "";
+      return recordText(answer.records[0], field);
+    }
+    function statusOf(row, id){ return (row.answers[id]||{}).status; }
+    function yearsBetween(row){
+      const start = first2(row, "effective_date") || first2(row, "agreement_date"), end = first2(row, "maturity_date");
+      if(!start || !end) return "";
+      const years = (Date.parse(end) - Date.parse(start)) / (365.25 * 864e5);
+      return years > 0 ? `${Number(years.toFixed(1))} year${years.toFixed(1) === "1.0" ? "" : "s"}` : "";
+    }
+    function first2(row, id){
+      const record = ((row.answers[id]||{}).records||[])[0];
+      return record && /^\d{4}-\d{2}-\d{2}$/.test(record.value) ? record.value : "";
+    }
+    function covenants(row){
+      const of = id => ((row.answers[id]||{}).records||[]);
+      const levels = of("covenant_level"), field = results.byId.get("covenant_level") || {};
+      const parts = levels.map(level=>{
+        const way = of("direction").find(r=>r.item === level.item);
+        return [way && showAnswer(way.value, {}), level.item, recordText(level, field)].filter(Boolean).join(" ");
+      });
+      const extra = ((row.answers.covenant_level||{}).count||0) - levels.length;
+      return parts.join("; ") + (extra > 0 ? ` +${extra} more` : "");
+    }
+    const GLANCE = [
+      ["Needs a person", null, row=>{ const n = Object.values(row.answers).filter(a=>REVIEW.has(a.status)).length; return n ? `${n} terms` : "None"; }],
+      ["Security", "secured_or_unsecured", row=>first(row, "secured_or_unsecured")],
+      ["Structure", "facility_type", row=>[first(row, "facility_type"), first(row, "total_commitments")].filter(Boolean).join(", ")],
+      ["Ownership (sponsor)", "sponsor", row=>first(row, "sponsor")],
+      ["Interest rate / pricing", "benchmark_margin", row=>{
+        const r = ((row.answers.benchmark_margin||{}).records||[])[0], m = first(row, "benchmark_margin");
+        return m && r && r.item ? `${r.item}: ${m}` : m; }],
+      ["Term (calculated)", "maturity_date", yearsBetween],
+      ["Maturity", "maturity_date", row=>first(row, "maturity_date")],
+      ["Use of proceeds", "use_of_proceeds", row=>first(row, "use_of_proceeds")],
+      ["Covenants", "covenant_level", covenants],
+    ].map(([name, field, get])=>({ name, field, get }));
+
+    function companyOf(row){ return (row.tags||{}).company || first(row, "borrower") || row.file_name || row.file_id; }
+    function statusCell(status){
+      const text = STATUS_TEXT[status] || "—";
+      return `<span class="${REVIEW.has(status) ? "needs" : "quiet"}">${esc(text)}</span>`;
+    }
+    function answerCell(row, field){
+      const answer = row.answers[field.id];
+      if(!answer) return `<td class="quiet">—</td>`;
+      const records = answer.records || [];
+      const text = records.length ? recordText(records[0], field) : "";
+      const more = (answer.count || records.length) - 1;
+      const inside = text
+        ? `${esc(cut(text, 110))}${records[0].item && more > 0 ? `<span class="more">${esc(records[0].item)}</span>` : ""}${more > 0 ? `<span class="more">+${more} more</span>` : ""}${answer.status !== "found" && STATUS_TEXT[answer.status] ? `<span class="more">${statusCell(answer.status)}</span>` : ""}`
+        : statusCell(answer.status);
+      return `<td data-field="${esc(field.id)}">${inside}</td>`;
+    }
+    function glanceCell(row, column){
+      const text = column.get(row), status = column.field && statusOf(row, column.field);
+      const flag = REVIEW.has(status) ? ` <span class="more">${statusCell(status)}</span>` : "";
+      const inside = text ? esc(cut(text, 110)) + flag : (column.field ? statusCell(status) : "—");
+      return `<td${column.field ? ` data-field="${esc(column.field)}"` : ` data-review="1" data-field=""`}>${inside}</td>`;
+    }
+    function renderResults(){
+      const group = document.getElementById("groupPick").value;
+      const find = document.getElementById("fieldSearch").value.trim().toLowerCase();
+      const hide = document.getElementById("hideEmpty").checked;
+      const glance = group || find ? [] : GLANCE;
+      const fields = results.fields.filter(f=>
+        (!group || f.group === group) &&
+        (!find || `${f.name} ${f.group}`.toLowerCase().includes(find)) &&
+        (!hide || results.rows.some(r=>((r.answers[f.id]||{}).records||[]).length)));
+      const table = document.getElementById("resultsTable");
+      if(!results.rows.length){
+        table.innerHTML = `<tbody><tr><td class="empty">No agreements have been run with the new template yet.</td></tr></tbody>`;
+        document.getElementById("resultsMeta").textContent = "";
+        return;
+      }
+      const spans = [];
+      if(glance.length) spans.push(["At a glance", glance.length]);
+      fields.forEach(f=>{ const last = spans[spans.length-1]; last && last[0] === f.group ? last[1]++ : spans.push([f.group, 1]); });
+      table.innerHTML = `<thead>
+        <tr><th class="pin"></th>${spans.map(([n,c])=>`<th colspan="${c}"><span>${esc(n)}</span></th>`).join("")}</tr>
+        <tr><th class="pin">Company</th>${[...glance, ...fields].map(c=>`<th>${esc(c.name)}</th>`).join("")}</tr></thead>
+        <tbody>${results.rows.map(row=>`<tr data-file="${esc(row.file_id)}">
+          <td class="pin"><button type="button" class="open-company">${esc(companyOf(row))}</button><span class="co">Read ${esc(new Date(row.created_at).toLocaleDateString())}</span></td>
+          ${glance.map(c=>glanceCell(row, c)).join("")}${fields.map(f=>answerCell(row, f)).join("")}</tr>`).join("")}</tbody>`;
+      const n = results.rows.length;
+      document.getElementById("resultsMeta").textContent =
+        `${n.toLocaleString()} agreement${n===1?"":"s"} · ${fields.length === results.fields.length ? `all ${fields.length}` : `${fields.length} of ${results.fields.length}`} extracted terms shown · click a company or any answer to see the clause and page.`;
+    }
+    function renderDetail(goTo){
+      const row = results.rows.find(r=>r.file_id === results.open), detail = results.details.get(results.open);
+      if(!row || !detail) return;
+      const show = document.getElementById("detailShow").value;
+      const wanted = a => show === "all" || (show === "review" ? REVIEW.has(a.status) : (a.records||[]).length > 0);
+      let group = "", html = "", count = 0;
+      results.fields.forEach(field=>{
+        const answer = detail.answers[field.id];
+        if(!answer || !wanted(answer)) return;
+        count++;
+        if(field.group !== group){ group = field.group; html += `<h3 class="group-head">${esc(group)}</h3>`; }
+        const records = (answer.records||[]).map(r=>{
+          const value = recordText(r, field), where = [r.section, r.page ? `page ${r.page}` : ""].filter(Boolean).join(" · ");
+          const also = (r.alternatives||[]).map(a=>`Also seen: ${showAnswer(a.value, field)}${a.page ? ` (page ${a.page})` : ""}`).join("; ");
+          return `<div class="record"><div class="val">${r.item ? `<span class="muted">${esc(r.item)}:</span> ` : ""}${esc(value)}</div>
+            ${r.clause ? `<div class="clause">“${esc(r.clause)}”</div>` : ""}
+            ${where ? `<div class="where">${esc(where)}</div>` : ""}${also ? `<div class="where"><span class="needs">${esc(also)}</span></div>` : ""}</div>`;
+        }).join("");
+        html += `<div class="answer" id="answer-${esc(field.id)}"><div class="name">${esc(field.name)}</div><div>${records || ""}${!records || REVIEW.has(answer.status) || answer.status === "referenced_but_not_filed" ? `<div style="margin-top:${records?6:0}px">${statusCell(answer.status)}</div>` : ""}</div></div>`;
+      });
+      document.getElementById("detailBody").innerHTML = html || `<p class="muted">Nothing to show here.</p>`;
+      document.getElementById("detailTitle").textContent = companyOf(row);
+      document.getElementById("detailMeta").textContent = `${count} term${count===1?"":"s"} shown · template ${detail.template_version || "—"} · ${row.file_name || row.file_id}`;
+      const target = goTo && document.getElementById(`answer-${goTo}`);
+      if(target) target.classList.add("here");
+      (target || document.getElementById("detailPanel")).scrollIntoView({ block: target ? "center" : "start" });
+    }
+    async function openAgreement(fileId, fieldId, review){
+      const row = results.rows.find(r=>r.file_id === fileId);
+      if(!row) return;
+      results.open = fileId;
+      const ticket = ++results.asked;
+      const answer = fieldId && row.answers[fieldId];
+      document.getElementById("detailShow").value = review ? "review" : (answer && !(answer.records||[]).length ? "all" : "found");
+      document.getElementById("detailPanel").hidden = false;
+      document.getElementById("detailTitle").textContent = companyOf(row);
+      if(!results.details.has(fileId)){
+        document.getElementById("detailMeta").textContent = "Loading the clauses…";
+        document.getElementById("detailBody").innerHTML = "";
+        try{
+          const res = await fetch(`${RESULTS_URL}/${encodeURIComponent(fileId)}`, { cache:"no-store", credentials:"include" });
+          if(!res.ok) throw new Error(`fetch ${res.status}`);
+          results.details.set(fileId, await res.json());
+        }catch(e){
+          console.error("Agreement detail failed", e);
+          if(ticket === results.asked) document.getElementById("detailMeta").textContent = "The clauses could not be loaded. Please try again.";
+          return;
+        }
+      }
+      if(ticket === results.asked) renderDetail(fieldId);
+    }
+    async function loadResults(){
+      try{
+        const res = await fetch(RESULTS_URL, { cache:"no-store", credentials:"include" });
+        if(!res.ok) throw new Error(`fetch ${res.status}`);
+        const data = await res.json();
+        results.fields = data.fields || [];
+        results.rows = data.agreements || [];
+        results.byId = new Map(results.fields.map(f=>[f.id, f]));
+        results.details.clear();
+        const pick = document.getElementById("groupPick"), chosen = pick.value;
+        pick.innerHTML = `<option value="">All sections</option>` + [...new Set(results.fields.map(f=>f.group))].map(g=>`<option>${esc(g)}</option>`).join("");
+        pick.value = chosen;
+        renderResults();
+        return true;
+      }catch(e){
+        console.error("Agreement results failed", e);
+        results.rows = [];
+        document.getElementById("resultsTable").innerHTML = `<tbody><tr><td class="empty">The new results could not be loaded. Use Refresh data to try again.</td></tr></tbody>`;
+        document.getElementById("resultsMeta").textContent = "";
+        return false;
+      }
+    }
+    document.getElementById("groupPick").addEventListener("change", renderResults);
+    document.getElementById("fieldSearch").addEventListener("input", renderResults);
+    document.getElementById("hideEmpty").addEventListener("change", renderResults);
+    document.getElementById("detailShow").addEventListener("change", ()=>renderDetail());
+    document.getElementById("detailClose").addEventListener("click", ()=>{ results.open = null; results.asked++; document.getElementById("detailPanel").hidden = true; });
+    document.getElementById("resultsTable").addEventListener("click", event=>{
+      const row = event.target.closest("tr[data-file]");
+      if(!row) return;
+      if(event.target.closest(".open-company")) return openAgreement(row.dataset.file);
+      const cell = event.target.closest("td[data-field]");
+      if(cell) openAgreement(row.dataset.file, cell.dataset.field, Boolean(cell.dataset.review));
+    });
+
+    /* Agreements still on the old template stay visible, but out of the way. */
+    function renderOlder(data){
+      const done = new Set(results.rows.map(r=>r.file_id));
+      const older = (data.documents || []).filter(d=>!done.has(d.file_id));
+      const used = new Set(older.flatMap(d=>Object.keys(d.summary || {})));
+      renderDocuments(older, (data.summary_fields || []).filter(f=>used.has(f)));
+      document.querySelector("#olderDetails > summary").textContent =
+        `Older results: ${older.length} document${older.length===1?"":"s"} not yet run with the new template`;
+      document.getElementById("olderPanel").hidden = !older.length;
+      if(!results.rows.length) document.getElementById("olderDetails").open = true;
+    }
+
     async function loadData(){
       const banner = document.getElementById("dataBanner");
       const button = document.getElementById("refreshData");
@@ -328,7 +621,8 @@
         pill.className = "pill on";
         pill.innerHTML = "<i></i>Connected";
         renderStats(data.stats || {});
-        renderDocuments(data.documents || [], data.summary_fields || []);
+        await loadResults();
+        renderOlder(data);
         renderChunks(data.chunks || []);
         renderDb(data.database || {}, data.tables || []);
       }catch(e){
