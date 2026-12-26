@@ -9,7 +9,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
   const CHECK = new Set(["not_found", "conflicting", "needs_review", "failed"]);
-  let deals = [], links = {}, raw = "", picked = "", group = "", weakFirst = true, words = "", busy = false;
+  let deals = [], links = {}, raw = "", picked = "", group = "", weakFirst = true, words = "", busy = false, open = "", openFor = "";
   const clauses = new Map();
 
   /* ---------- names and answers (same rules as Deal Compare and Deal DNA) ---------- */
@@ -164,10 +164,10 @@
   const LABELS = [[80, "Lender-protective", "good"], [65, "Balanced", "fair"], [50, "Loose", "loose"], [0, "Aggressive", "weak"]];
   const labelOf = s => LABELS.find(l => Math.round(s) >= l[0]);
   /* What moved the score most: the variables furthest above or below 60, by their share of it. */
-  function drivers(d) {
+  function drivers(d, most = 3) {
     const all = d.cats.filter(c => c.points != null && weights[c.rule.id] > 0).flatMap(c => c.vars.filter(x => x.points != null).map(x => ({ say: x.say, up: x.points >= 60, pull: (x.points - 60) * x.v.part * weights[c.rule.id] }))), seen = new Set();
     const take = list => list.filter(x => { const root = x.say.split(" ").slice(0, 3).join(" "); if (seen.has(root)) return false; seen.add(root); return true; });
-    const low = take(all.filter(x => x.pull < 0).sort((a, b) => a.pull - b.pull)), high = take(all.filter(x => x.pull > 0).sort((a, b) => b.pull - a.pull)); return score(d) >= 65 ? [...high.slice(0, 2), ...low.slice(0, 1)] : [...low.slice(0, 2), ...high.slice(0, 1)];
+    const low = take(all.filter(x => x.pull < 0).sort((a, b) => a.pull - b.pull)), high = take(all.filter(x => x.pull > 0).sort((a, b) => b.pull - a.pull)); const few = Math.floor(most / 3), many = most - few; return score(d) >= 65 ? [...high.slice(0, many), ...low.slice(0, few)] : [...low.slice(0, many), ...high.slice(0, few)];
   }
   const styleOf = d => (security(d.row).secured || (d.margin && d.margin.mid >= 3) ? "Leveraged style" : "Investment-grade style");
 
@@ -189,17 +189,27 @@
     const mean = real.length ? Math.round(real.reduce((n, x) => n + x.s, 0) / real.length) : null, sorted = [...real].sort((a, b) => a.s - b.s);
     $("stats").innerHTML = real.length ? `<span>Deals <b>${list.length}</b></span><span>Average <b>${mean}</b></span><span>Strongest <b>${Math.round(sorted[sorted.length - 1].s)}</b> ${esc(sorted[sorted.length - 1].d.short)}</span><span>Weakest <b>${Math.round(sorted[0].s)}</b> ${esc(sorted[0].d.short)}</span>` : "";
     $("list").innerHTML = list.map(({ d, s }, i) => `<li><button data-id="${esc(d.id)}" class="${d.id === picked ? "on" : ""}" aria-pressed="${d.id === picked}"><span class="rank">${i + 1}</span><span class="who"><b>${esc(d.short)}</b><span class="chips">${s == null ? "" : drivers(d).map(x => `<i class="${x.up ? "up" : "down"}">${esc(cut(x.say, 46))}</i>`).join("")}</span></span><span class="num"><strong>${s == null ? "–" : Math.round(s)}</strong>${s == null ? "" : badge(s)}</span></button></li>`).join("") || `<li class="desc">No deals match.</li>`;
-    $("order").textContent = weakFirst ? "Weakest first" : "Strongest first";
+    $("order").textContent = weakFirst ? "Weakest first" : "Strongest first"; $("listTitle").textContent = weakFirst ? "Ranked list (weakest → strongest)" : "Ranked list (strongest → weakest)"; $("listSay").textContent = `${list.length} ${list.length === 1 ? "deal" : "deals"}`;
+  }
+  /* One category's findings. The chosen category comes first; on a phone only that one shows. */
+  function part(c, i) {
+    const d = deals.find(x => x.id === picked);
+    return `<section${i ? ' class="more"' : ""}><h4>${c.rule.name}<span>${c.points == null ? "Skip" : Math.round(c.points)}</span></h4><p class="desc">${esc(c.why ? `${c.why}. The other categories fill in for it.` : c.rule.about)}</p>${c.vars.map(x => `<div class="var"><div><b>${esc(x.say)}</b><small>${esc(x.v.name)}${x.check ? ` <em>Check this answer</em>` : ""}</small></div><strong>${x.points == null ? "–" : x.points}</strong>${records(d.row, x.v.id).length ? `<button class="mini" data-clause="${esc(x.v.id)}">Clause</button>` : "<span></span>"}<div class="clause" hidden></div></div>`).join("")}</section>`;
   }
   function drawDetail() {
-    const d = deals.find(x => x.id === picked), box = $("detail"); if (!d) { box.innerHTML = `<p class="desc">Pick a deal to see how its score is built.</p>`; return; }
+    const d = deals.find(x => x.id === picked), box = $("detail"); if (!d) { box.dataset.id = ""; box.innerHTML = `<p class="desc">Pick a deal to see how its score is built.</p>`; return; }
     const s = score(d), url = links[d.row.file_name], sec = typeof url === "string" && url.startsWith("https://www.sec.gov/"), total = d.cats.filter(c => c.points != null).reduce((n, c) => n + weights[c.rule.id], 0), checks = d.cats.flatMap(c => c.vars).filter(x => x.check).length;
-    const opened = new Set([...box.querySelectorAll("details[open]")].map(x => x.dataset.cat)), same = box.dataset.id === d.id;
-    box.dataset.id = d.id;
-    box.innerHTML = `<div class="top"><div><h3>${esc(d.name)}</h3><p class="desc" style="margin:0">${esc([d.size.text, d.style].filter(Boolean).join(" · "))} · <a class="link" target="_blank" rel="noopener" href="${esc(sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`)}">Agreement ↗</a></p></div><div class="big"><strong>${s == null ? "–" : Math.round(s)}</strong>${s == null ? "" : badge(s)}</div></div>
+    const signed = String(first(d.row, "agreement_date") || d.row.tags.agreement_date || ""), facts = [d.size.text, d.margin && `${d.margin.text} margin`, /^\d{4}-\d{2}-\d{2}$/.test(signed) && `signed ${showDate(signed)}`, d.style].filter(Boolean);
+    /* A new deal opens on the category that costs it the most points. */
+    if (openFor !== d.id) { openFor = d.id; open = ([...d.cats].filter(c => c.points != null && weights[c.rule.id] > 0).sort((a, b) => (100 - b.points) * weights[b.rule.id] - (100 - a.points) * weights[a.rule.id])[0] || d.cats[0]).rule.id; }
+    const c = d.cats.find(x => x.rule.id === open), at = $("found") ? $("found").scrollTop : 0, key = `${d.id}/${open}`, stay = box.dataset.key === key;
+    box.dataset.key = key;
+    box.innerHTML = `<div class="top"><div><h3>${esc(d.name)}</h3><p class="desc" style="margin:0">${esc(facts.join(" · "))} · <a class="link" target="_blank" rel="noopener" href="${esc(sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`)}">Agreement ↗</a></p></div><div class="big"><strong>${s == null ? "–" : Math.round(s)}</strong>${s == null ? "" : badge(s)}</div></div>
       ${checks ? `<p class="note">${checks} ${checks === 1 ? "answer" : "answers"} behind this score ${checks === 1 ? "is" : "are"} marked for a check.</p>` : ""}
-      ${d.cats.map(c => { const w = total && c.points != null ? weights[c.rule.id] / total : 0; return `<details data-cat="${c.rule.id}"${same && opened.has(c.rule.id) ? " open" : ""}><summary><span>${c.rule.name}</span><i class="track"><b style="width:${c.points ?? 0}%"></b></i><strong>${c.points == null ? "Skip" : Math.round(c.points)}</strong><small>${c.points == null ? "" : `adds ${(c.points * w).toFixed(1)}`}</small></summary><div class="vars">${c.why ? `<p class="desc">${esc(c.why)}. The other categories fill in for it.</p>` : ""}${c.vars.map(x => `<div class="var"><div><b>${esc(x.say)}</b><small>${esc(x.v.name)}${x.check ? ` <em>Check this answer</em>` : ""}</small></div><strong>${x.points == null ? "–" : x.points}</strong>${records(d.row, x.v.id).length ? `<button class="mini" data-clause="${esc(x.v.id)}">Clause</button>` : "<span></span>"}<div class="clause" hidden></div></div>`).join("")}</div></details>`; }).join("")}
-      <p class="desc" style="margin:12px 0 0">Click a category to see what Orion found and the points it earned.</p>`;
+      <div class="tiles">${d.cats.map(x => { const w = total && x.points != null ? weights[x.rule.id] / total : 0; return `<button class="tile${x === c ? " on" : ""}" data-cat="${x.rule.id}" aria-pressed="${x === c}"><span>${x.rule.name}</span><strong>${x.points == null ? "Skip" : Math.round(x.points)}<small>${x.points == null ? "" : `adds ${(x.points * w).toFixed(1)}`}</small></strong><i class="track"><b style="width:${x.points ?? 0}%"></b></i></button>`; }).join("")}</div>
+      ${s == null ? "" : `<h4>Top drivers</h4><div class="chips">${drivers(d, 5).map(x => `<i class="${x.up ? "up" : "down"}">${esc(cut(x.say, 70))}</i>`).join("")}</div>`}
+      <div id="found" tabindex="0" role="region" aria-label="What Orion found">${[c, ...d.cats.filter(x => x !== c)].map(part).join("")}</div>`;
+    if (stay) $("found").scrollTop = at;
   }
   async function clause(button) {
     const id = picked, box = button.parentElement.querySelector(".clause"), field = button.dataset.clause; if (!box.hidden) { box.hidden = true; return; } box.hidden = false; box.textContent = "Loading the clause…";
@@ -227,7 +237,7 @@
   $("group").addEventListener("change", e => { group = e.target.value; drawList(); }); $("find").addEventListener("input", e => { words = e.target.value.trim().toLowerCase(); drawList(); });
   $("order").addEventListener("click", () => { weakFirst = !weakFirst; drawList(); }); $("refresh").addEventListener("click", () => load());
   $("list").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; picked = b.dataset.id; drawList(); drawDetail(); if (innerWidth < 1100) $("detailPanel").scrollIntoView({ block: "start", behavior: "smooth" }); });
-  $("detail").addEventListener("click", e => { const b = e.target.closest("[data-clause]"); if (b) clause(b); });
+  $("detail").addEventListener("click", e => { const t = e.target.closest("[data-cat]"); if (t) { open = t.dataset.cat; drawDetail(); document.querySelector(`#detail [data-cat="${open}"]`).focus(); return; } const b = e.target.closest("[data-clause]"); if (b) clause(b); });
   setInterval(() => { if (!document.hidden) load(true); }, 180000);
   fetch(LINKS).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; drawDetail(); }).catch(() => {});
   drawRules(); drawWeights(); load();
