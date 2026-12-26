@@ -11,7 +11,9 @@
   <script src="https://cdn.jsdelivr.net/npm/d3-dispatch@3.0.1/dist/d3-dispatch.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3-quadtree@3.0.1/dist/d3-quadtree.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3-timer@3.0.1/dist/d3-timer.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/d3-force@3.0.0/dist/d3-force.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-binarytree@1.0.2/dist/d3-binarytree.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-octree@1.0.2/dist/d3-octree.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-force-3d@3.0.5/dist/d3-force-3d.min.js"></script>
   <style>
     *{box-sizing:border-box}body{font-family:Poppins,sans-serif;background:#f5f6f8;margin:0;color:#172033}.mainwrap{margin-left:256px;padding:27px 28px 44px}.content{max-width:1450px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
     .header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.header h1{font-size:26px;line-height:1.2;font-weight:650;letter-spacing:-.025em;margin:0 0 6px}.subtitle{font-size:12.5px;color:#64748b;margin:0;max-width:760px}.live{display:inline-flex;align-items:center;gap:7px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:650;white-space:nowrap}.live i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}
@@ -59,6 +61,7 @@
       <div class="spacer"></div>
       <button class="view-button" id="sharedBtn" type="button" aria-pressed="false">Shared answers only: Off</button>
       <button class="view-button" id="namesBtn" type="button" aria-pressed="true">Names: On</button>
+      <button class="view-button" id="spinBtn" type="button" aria-pressed="false">Auto rotate: Off</button>
       <button class="view-button" id="zoomIn" type="button" aria-label="Zoom in">+</button>
       <button class="view-button" id="zoomOut" type="button" aria-label="Zoom out">−</button>
       <button class="view-button" id="resetBtn" type="button">Reset view</button>
@@ -70,7 +73,7 @@
       <section class="panel map-panel">
         <div class="panel-head"><div><h2 id="mapTitle">All deals</h2><p id="mapSubtitle">Click a dot to light up everything it connects to.</p></div><div class="status" id="status" aria-live="polite">Loading live network…</div></div>
         <div class="plot-shell"><canvas id="plot" tabindex="0" role="img" aria-label="Network of companies, topics, credit terms and answers"></canvas><div id="plotMessage" class="plot-message"></div></div>
-        <div class="map-help"><div class="gesture-help"><strong>Drag</strong> move · <strong>scroll</strong> zoom · <strong>click</strong> light up</div><div class="legend" id="legend"></div></div>
+        <div class="map-help"><div class="gesture-help"><strong>Drag</strong> rotate · <strong>Shift + drag</strong> move · <strong>scroll</strong> zoom · <strong>click</strong> light up</div><div class="legend" id="legend"></div></div>
       </section>
 
       <aside class="side">

@@ -18,6 +18,7 @@
 
   let network = null, nodes = [], links = [], near = new Map(), byId = new Map(), simulation = null;
   let deal = "", topic = "", sharedOnly = false, names = true, selected = null, hits = null, hovered = null;
+  let yaw = 0, pitch = 0, spinning = false, center = [0, 0, 0], reach3d = 1, lastFrame = 0;
   let zoom = 1, panX = 0, panY = 0, touched = false, timer = null, epoch = 0, fresh = new Set(), queued = false;
 
   let layout = "branches"; try { if (localStorage.getItem("orion-ontology-layout") === "circles") layout = "circles"; } catch (error) { /* private window */ }
@@ -44,7 +45,7 @@
     }
     const old = new Map(nodes.map(node => [node.id, node]));
     const position = new Map();
-    nodes = [...keep].map(i => { const node = { ...all[i] }, before = old.get(node.id); if (before) Object.assign(node, { x: before.x, y: before.y }); position.set(i, node); return node; });
+    nodes = [...keep].map(i => { const node = { ...all[i] }, before = old.get(node.id); if (before) Object.assign(node, { x: before.x, y: before.y, z: before.z }); position.set(i, node); return node; });
     links = network.edges.filter(([a, b]) => keep.has(a) && keep.has(b)).map(([a, b]) => ({ source: position.get(a), target: position.get(b) }));
     byId = new Map(nodes.map(node => [node.id, node]));
     near = new Map(nodes.map(node => [node, []]));
@@ -55,7 +56,7 @@
       if (node.x !== undefined) return;
       const neighbor = near.get(node).find(other => other.x !== undefined);
       const angle = i * 2.399963, reach = neighbor ? 12 : 14 * Math.sqrt(i + 1);
-      node.x = (neighbor?.x || 0) + Math.cos(angle) * reach; node.y = (neighbor?.y || 0) + Math.sin(angle) * reach;
+      node.x = (neighbor?.x || 0) + Math.cos(angle) * reach; node.y = (neighbor?.y || 0) + Math.sin(angle) * reach; node.z = (neighbor?.z || 0) + Math.sin(i * 1.7) * reach;
     });
     const kept = nodes.filter(node => old.has(node.id)).length;
     return kept > nodes.length * 0.6;
@@ -81,11 +82,11 @@
       pull: link => (companyLine(link) ? 0.1 : 0.8 / Math.max(1, fewest(link))),
       x: () => 0.035, y: () => 0.045
     };
-    simulation = d3.forceSimulation(nodes)
+    simulation = d3.forceSimulation(nodes, 3)
       .force("link", d3.forceLink(links).distance(shape.length).strength(shape.pull))
       .force("push", d3.forceManyBody().strength(node => shape.push[node.kind]).theta(0.8).distanceMax(1100))
       .force("space", d3.forceCollide(node => node.r + 1.2).iterations(1))
-      .force("x", d3.forceX().strength(shape.x)).force("y", d3.forceY().strength(shape.y))
+      .force("x", d3.forceX().strength(shape.x)).force("y", d3.forceY().strength(shape.y)).force("z", d3.forceZ().strength(shape.x))
       .alpha(gentle ? 0.25 : 1).alphaDecay(0.03).stop();
     if (calm) { simulation.tick(gentle ? 60 : 220); fit(); draw(); return; }
     if (!gentle) simulation.tick(nodes.length > 2500 ? 40 : 60);
@@ -95,15 +96,29 @@
 
   /* ---------- drawing ---------- */
 
-  function fit() {
-    if (touched || !nodes.length) return;
-    const xs = nodes.map(n => n.x).sort((a, b) => a - b), ys = nodes.map(n => n.y).sort((a, b) => a - b), end = nodes.length - 1;
-    const edge = 0;
-    const left = xs[edge], right = xs[end - edge], top = ys[edge], bottom = ys[end - edge];
-    zoom = Math.min((canvas.clientWidth - 70) / Math.max(right - left, 60), (canvas.clientHeight - 50) / Math.max(bottom - top, 60), 3);
-    panX = canvas.clientWidth / 2 - ((left + right) / 2) * zoom; panY = canvas.clientHeight / 2 - ((top + bottom) / 2) * zoom;
+  // Everything turns around the middle of the network. The size stays the same while it turns.
+  function measure() {
+    const middle = key => nodes.reduce((sum, node) => sum + node[key], 0) / Math.max(1, nodes.length);
+    center = [middle("x"), middle("y"), middle("z")];
+    const away = nodes.map(node => Math.hypot(node.x - center[0], node.y - center[1], node.z - center[2])).sort((a, b) => a - b);
+    reach3d = Math.max(60, away[Math.floor((away.length - 1) * 0.995)] || 60);
   }
-  const at = node => [node.x * zoom + panX, node.y * zoom + panY];
+  function fit() {
+    if (!nodes.length) return;
+    measure(); if (touched) return;
+    zoom = Math.min((canvas.clientWidth - 40) / (2 * reach3d), (canvas.clientHeight - 30) / (2 * reach3d), 3);
+    panX = canvas.clientWidth / 2; panY = canvas.clientHeight / 2;
+  }
+  function project() {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), far = reach3d * 3.4;
+    nodes.forEach(node => {
+      const x = node.x - center[0], y = node.y - center[1], z = node.z - center[2];
+      const side = x * cy + z * sy, back = z * cy - x * sy, up = y * cp - back * sp, depth = y * sp + back * cp;
+      node.f = far / (far + depth); node.near = Math.max(0, Math.min(1, 0.5 - depth / (2 * reach3d)));
+      node.sx = panX + side * node.f * zoom; node.sy = panY + up * node.f * zoom;
+    });
+  }
+  const at = node => [node.sx, node.sy];
   const grow = () => Math.max(0.55, Math.min(2.2, 0.85 * Math.sqrt(zoom / 0.55)));
   function draw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 
@@ -112,31 +127,37 @@
     const width = canvas.clientWidth, height = canvas.clientHeight, ratio = devicePixelRatio || 1;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
+    if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00022; lastFrame = now; } else lastFrame = performance.now();
+    project();
     const lit = selected ? new Set([selected, ...near.get(selected)]) : hits, scale = grow();
     // An answer lights up its companies and its term; the term then shows its topic.
     if (selected?.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
     ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
-    // Lines to a company are fainter than the branches, so the branches can be read.
-    [true, false].forEach(toCompany => {
-      ctx.globalAlpha = lit ? 0.05 : layout === "circles" ? (links.length > 4000 ? 0.13 : 0.26) : toCompany ? (links.length > 4000 ? 0.05 : 0.16) : 0.5; ctx.beginPath();
-      links.forEach(link => { if ((link.source.kind === "company" || link.target.kind === "company") !== toCompany) return; const a = at(link.source), b = at(link.target); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
+    // Lines to a company are fainter than the branches, and lines at the back are fainter than those in front.
+    const bands = [[], [], [], [], [], []];
+    links.forEach(link => { const toCompany = link.source.kind === "company" || link.target.kind === "company", front = (link.source.near + link.target.near) / 2; bands[(toCompany ? 0 : 3) + (front > 0.6 ? 2 : front > 0.4 ? 1 : 0)].push(link); });
+    bands.forEach((band, i) => {
+      const toCompany = i < 3, base = layout === "circles" ? (links.length > 4000 ? 0.13 : 0.26) : toCompany ? (links.length > 4000 ? 0.05 : 0.16) : 0.55;
+      ctx.globalAlpha = lit ? 0.012 : base * [0.35, 0.65, 1][i % 3]; ctx.beginPath();
+      band.forEach(link => { ctx.moveTo(link.source.sx, link.source.sy); ctx.lineTo(link.target.sx, link.target.sy); }); ctx.stroke();
     });
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
-    DRAW_ORDER.forEach(kind => {
+    [0, 1, 2].forEach(layer => DRAW_ORDER.forEach(kind => {
       ctx.fillStyle = KINDS[kind].color;
       [false, true].forEach(bright => {
-        ctx.globalAlpha = lit && !bright ? 0.12 : 1; ctx.beginPath();
+        ctx.globalAlpha = lit && !bright ? 0.1 : lit ? 1 : [0.38, 0.72, 1][layer]; ctx.beginPath();
         nodes.forEach(node => {
-          if (node.kind !== kind || (lit ? lit.has(node) : true) !== bright) return;
-          const [x, y] = at(node), r = node.r * scale * (lit && bright && kind === "answer" ? 1.5 : 1); if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return;
+          if (node.kind !== kind || (node.near > 0.6 ? 2 : node.near > 0.4 ? 1 : 0) !== layer || (lit ? lit.has(node) : true) !== bright) return;
+          const x = node.sx, y = node.sy, r = node.r * scale * node.f * (lit && bright && kind === "answer" ? 1.5 : 1); if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return;
           ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
         });
         ctx.fill();
       });
-    });
+    }));
     ctx.globalAlpha = 1;
     nodes.forEach(node => { if (fresh.has(node.file_id)) { const [x, y] = at(node); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, node.r * scale + 6, 0, 6.2832); ctx.stroke(); } });
     if (names || lit || hovered) label(lit, scale, width);
+    if (spinning && !document.hidden) draw();
   }
 
   const title = node => (node.kind === "answer" ? `${near.get(node)?.find(n => n.kind === "term")?.label || "Answer"}: ${node.label}` : node.label);
@@ -144,16 +165,16 @@
   function label(lit, scale, width) {
     const wanted = nodes.filter(node => node === hovered || node === selected || (lit ? lit.has(node) && (node.kind !== "answer" || lit.size < 16) : names && (node.kind === "company" || node.kind === "topic" || (node.kind === "term" && zoom > 1.5))));
     const rank = node => (node === hovered ? 0 : node === selected ? 1 : node.kind === "company" ? 2 : node.kind === "topic" ? 3 : node.kind === "term" ? 4 : 5);
-    wanted.sort((a, b) => rank(a) - rank(b)); const used = [];
+    wanted.sort((a, b) => rank(a) - rank(b) || b.near - a.near); const used = [];
     ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     wanted.forEach(node => {
-      const [x, y] = at(node), text = short(title(node), node === hovered || node === selected ? 90 : 42), gap = node.r * scale + 5;
-      if (x < 0 || x > width || y < 0 || y > canvas.clientHeight) return;
+      const [x, y] = at(node), text = short(title(node), node === hovered || node === selected ? 90 : 42), gap = node.r * scale * node.f + 5;
+      if (x < 0 || x > width || y < 0 || y > canvas.clientHeight || (!lit && node !== hovered && node.kind !== "company" && node.near < 0.42)) return;
       ctx.font = `${node.kind === "company" ? "600 13px" : "500 11.5px"} Poppins, sans-serif`;
       const wide = ctx.measureText(text).width; let left = x + gap; if (left + wide > width - 6) left = Math.max(6, x - gap - wide);
       const box = [left - 3, y - 8, left + wide + 3, y + 8];
       if (node !== hovered && node !== selected && used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) return;
-      used.push(box); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(251,252,254,.95)"; ctx.strokeText(text, left, y); ctx.fillStyle = "#172033"; ctx.fillText(text, left, y);
+      used.push(box); ctx.lineWidth = 4; ctx.globalAlpha = 0.9; ctx.strokeStyle = "rgba(251,252,254,.95)"; ctx.strokeText(text, left, y); ctx.fillStyle = "#172033"; ctx.globalAlpha = lit || node === hovered ? 1 : 0.45 + 0.55 * node.near; ctx.fillText(text, left, y); ctx.globalAlpha = 1;
     });
   }
 
@@ -258,22 +279,22 @@
 
   function under(event) {
     const box = canvas.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top, scale = grow(); let best = null, reach = event.pointerType === "touch" ? 20 : 11;
-    nodes.forEach(node => { const [a, b] = at(node), gap = Math.hypot(a - x, b - y) - node.r * scale * 0.7; if (gap < reach) { reach = gap; best = node; } }); return best;
+    nodes.forEach(node => { const [a, b] = at(node), gap = Math.hypot(a - x, b - y) - node.r * scale * node.f * 0.7 + (1 - node.near) * 5; if (gap < reach) { reach = gap; best = node; } }); return best;
   }
   function zoomBy(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) { touched = true; const next = Math.max(0.05, Math.min(12, zoom * factor)), k = next / zoom; panX = x - (x - panX) * k; panY = y - (y - panY) * k; zoom = next; draw(); }
   const fingers = new Map(); let drag = null, pinch = 0;
-  canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); fingers.set(event.pointerId, [event.clientX, event.clientY]); drag = { x: event.clientX, y: event.clientY, panX, panY, moved: fingers.size > 1 }; pinch = 0; });
+  canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); fingers.set(event.pointerId, [event.clientX, event.clientY]); drag = { x: event.clientX, y: event.clientY, panX, panY, yaw, pitch, slide: event.shiftKey || event.button === 2, moved: fingers.size > 1 }; pinch = 0; });
   canvas.addEventListener("pointermove", event => {
     if (fingers.has(event.pointerId)) fingers.set(event.pointerId, [event.clientX, event.clientY]);
     if (fingers.size === 2) { const [a, b] = [...fingers.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]), box = canvas.getBoundingClientRect(); if (pinch) zoomBy(gap / pinch, (a[0] + b[0]) / 2 - box.left, (a[1] + b[1]) / 2 - box.top); pinch = gap; if (drag) drag.moved = true; return; }
-    if (drag) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true; if (drag.moved) { touched = true; panX = drag.panX + dx; panY = drag.panY + dy; canvas.style.cursor = "grabbing"; draw(); } return; }
+    if (drag) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true; if (drag.moved) { if (drag.slide) { touched = true; panX = drag.panX + dx; panY = drag.panY + dy; } else { yaw = drag.yaw - dx * 0.006; pitch = Math.max(-1.45, Math.min(1.45, drag.pitch - dy * 0.006)); } canvas.style.cursor = "grabbing"; draw(); } return; }
     const node = under(event); if (node !== hovered) { hovered = node; canvas.style.cursor = node ? "pointer" : "grab"; draw(); }
   });
-  const lift = event => { fingers.delete(event.pointerId); if (drag && !drag.moved && event.type === "pointerup") { const node = under(event); if (node || selected) pick(node); } if (fingers.size === 1) { const [x, y] = [...fingers.values()][0]; drag = { x, y, panX, panY, moved: true }; } else drag = null; pinch = 0; canvas.style.cursor = "grab"; };
+  const lift = event => { fingers.delete(event.pointerId); if (drag && !drag.moved && event.type === "pointerup") { const node = under(event); if (node || selected) pick(node); } if (fingers.size === 1) { const [x, y] = [...fingers.values()][0]; drag = { x, y, panX, panY, yaw, pitch, moved: true }; } else drag = null; pinch = 0; canvas.style.cursor = "grab"; };
   canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
   canvas.addEventListener("pointerleave", () => { if (hovered && !drag) { hovered = null; draw(); } });
   canvas.addEventListener("wheel", event => { event.preventDefault(); const box = canvas.getBoundingClientRect(); zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), event.clientX - box.left, event.clientY - box.top); }, { passive: false });
-  canvas.addEventListener("keydown", event => { const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key]; if (step) { event.preventDefault(); touched = true; panX += step[0]; panY += step[1]; draw(); } else if (event.key === "+" || event.key === "=") zoomBy(1.3); else if (event.key === "-") zoomBy(1 / 1.3); else if (event.key === "Escape" && selected) pick(null); });
+  canvas.addEventListener("keydown", event => { const step = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[event.key]; if (step) { event.preventDefault(); yaw += step[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + step[1])); draw(); } else if (event.key === "+" || event.key === "=") zoomBy(1.3); else if (event.key === "-") zoomBy(1 / 1.3); else if (event.key === "Escape" && selected) pick(null); });
   document.querySelector(".side").addEventListener("click", event => { const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
   $("dealFilter").addEventListener("change", event => open(event.target.value));
   $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
@@ -287,10 +308,12 @@
   }));
   markLayout();
   $("namesBtn").addEventListener("click", () => { names = !names; $("namesBtn").setAttribute("aria-pressed", String(names)); $("namesBtn").textContent = `Names: ${names ? "On" : "Off"}`; draw(); });
+  canvas.addEventListener("contextmenu", event => event.preventDefault());
+  $("spinBtn").addEventListener("click", () => { spinning = !spinning; $("spinBtn").setAttribute("aria-pressed", String(spinning)); $("spinBtn").textContent = `Auto rotate: ${spinning ? "On" : "Off"}`; lastFrame = performance.now(); draw(); });
   $("zoomIn").addEventListener("click", () => zoomBy(1.4)); $("zoomOut").addEventListener("click", () => zoomBy(1 / 1.4));
-  $("resetBtn").addEventListener("click", () => { touched = false; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });
+  $("resetBtn").addEventListener("click", () => { touched = false; yaw = pitch = 0; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });
   $("refreshBtn").addEventListener("click", () => load()); $("autoRefresh").addEventListener("change", configure);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && timer && network) load({ quiet: true }); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) draw(); if (!document.hidden && timer && network) load({ quiet: true }); });
   new ResizeObserver(() => { fit(); draw(); }).observe(canvas); document.fonts?.ready.then(draw);
   configure(); load();
 })();
