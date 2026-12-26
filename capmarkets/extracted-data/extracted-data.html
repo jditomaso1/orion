@@ -206,7 +206,7 @@
       <div class="controls">
         <select id="detailShow" aria-label="Answers to show">
           <option value="found">Found in the agreement</option>
-          <option value="review">Needs a person to check</option>
+          <option value="review">To double-check</option>
           <option value="all">All terms</option>
         </select>
       </div>
@@ -365,9 +365,10 @@
     const STATUS_TEXT = {
       not_in_the_agreement: "Not in the agreement", not_applicable: "Doesn’t apply",
       referenced_but_not_filed: "In a document not filed", redacted: "Redacted",
-      not_found: "Not found", conflicting: "Conflicting", failed: "Not read"
+      not_found: "Check: no clear answer", conflicting: "Check: clauses disagree",
+      needs_review: "Check this answer", failed: "Check: could not be read"
     };
-    const REVIEW = new Set(["not_found", "conflicting", "failed"]);
+    const REVIEW = new Set(["not_found", "conflicting", "needs_review", "failed"]);
     const results = { fields: [], rows: [], details: new Map(), open: null, asked: 0 };
 
     function showDate(text){
@@ -430,7 +431,7 @@
       return parts.join("; ") + (extra > 0 ? ` +${extra} more` : "");
     }
     const GLANCE = [
-      ["Needs a person", null, row=>{ const n = Object.values(row.answers).filter(a=>REVIEW.has(a.status)).length; return n ? `${n} terms` : "None"; }],
+      ["To double-check", null, row=>{ const n = Object.values(row.answers).filter(a=>REVIEW.has(a.status)).length; return n ? `${n} of ${Object.keys(row.answers).length} terms` : "None"; }],
       ["Security", "secured_or_unsecured", row=>first(row, "secured_or_unsecured")],
       ["Structure", "facility_type", row=>[first(row, "facility_type"), first(row, "total_commitments")].filter(Boolean).join(", ")],
       ["Ownership (sponsor)", "sponsor", row=>first(row, "sponsor")],
@@ -511,7 +512,7 @@
             ${r.clause ? `<div class="clause">“${esc(r.clause)}”</div>` : ""}
             ${where ? `<div class="where">${esc(where)}</div>` : ""}${also ? `<div class="where"><span class="needs">${esc(also)}</span></div>` : ""}</div>`;
         }).join("");
-        html += `<div class="answer" id="answer-${esc(field.id)}"><div class="name">${esc(field.name)}</div><div>${records || ""}${!records || REVIEW.has(answer.status) || answer.status === "referenced_but_not_filed" ? `<div style="margin-top:${records?6:0}px">${statusCell(answer.status)}</div>` : ""}</div></div>`;
+        html += `<div class="answer" id="answer-${esc(field.id)}"><div class="name">${esc(field.name)}</div><div>${records || ""}${!records || REVIEW.has(answer.status) || answer.status === "referenced_but_not_filed" ? `<div style="margin-top:${records?6:0}px">${statusCell(answer.status)}${REVIEW.has(answer.status) && answer.reason ? ` <span class="muted">${esc(answer.reason)}</span>` : ""}</div>` : ""}</div></div>`;
       });
       document.getElementById("detailBody").innerHTML = html || `<p class="muted">Nothing to show here.</p>`;
       document.getElementById("detailTitle").textContent = companyOf(row);
