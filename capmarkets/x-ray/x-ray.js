@@ -194,7 +194,7 @@
   /* One category's findings. The chosen category comes first; on a phone only that one shows. */
   function part(c, i) {
     const d = deals.find(x => x.id === picked);
-    return `<section${i ? ' class="more"' : ""}><h4>${c.rule.name}<span>${c.points == null ? "Skip" : Math.round(c.points)}</span></h4><p class="desc">${esc(c.why ? `${c.why}. The other categories fill in for it.` : c.rule.about)}</p>${c.vars.map(x => `<div class="var"><div><b>${esc(x.say)}</b><small>${esc(x.v.name)}${x.check ? ` <em>Check this answer</em>` : ""}</small></div><strong>${x.points == null ? "–" : x.points}</strong>${records(d.row, x.v.id).length ? `<button class="mini" data-clause="${esc(x.v.id)}">Clause</button>` : "<span></span>"}<div class="clause" hidden></div></div>`).join("")}</section>`;
+    return `<section${i ? ' class="more"' : ""}><h4>${c.rule.name}<span>${c.points == null ? "Skip" : Math.round(c.points)}</span></h4><p class="desc">${esc(c.why ? `${c.why}. The other categories fill in for it.` : c.rule.about)}</p>${c.vars.map(x => `<div class="var"><div><b>${esc(x.say)}</b><small>${esc(x.v.name)}${x.check ? ` <em>Check this answer</em>` : ""}</small></div>${records(d.row, x.v.id).length ? `<button class="mini" data-clause="${esc(x.v.id)}">Clause</button>` : "<span></span>"}<strong>${x.points == null ? "–" : x.points}</strong><div class="clause" hidden></div></div>`).join("")}</section>`;
   }
   function drawDetail() {
     const d = deals.find(x => x.id === picked), box = $("detail"); if (!d) { box.dataset.id = ""; box.innerHTML = `<p class="desc">Pick a deal to see how its score is built.</p>`; return; }
