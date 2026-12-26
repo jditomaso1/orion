@@ -128,6 +128,13 @@
     .more{ display:block; color:#64748b; font-size:10.5px; margin-top:2px; }
     .quiet{ color:#94a3b8; }
     .needs{ display:inline-block; background:#fff7ed; color:#a34c0a; border:1px solid #fed7aa; border-radius:6px; padding:1px 6px; font-size:10.5px; font-weight:600; }
+    .detail-bar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; margin:-16px -18px 6px; padding:12px 18px; background:#fff; border-bottom:1px solid #e6e6e6; border-radius:14px 14px 0 0; }
+    .detail-bar h2{ margin:0; flex:1 1 auto; min-width:0; }
+    .detail-bar .refresh{ margin-left:0; white-space:nowrap; }
+    .detail-bar .back{ background:#06345b; border-color:#06345b; color:#fff; }
+    .detail-bar .back:hover{ background:#0a4678; }
+    #resultsTable td.came-from{ box-shadow:inset 0 0 0 2px #1d4ed8; }
+    #resultsPanel{ scroll-margin-top:12px; }
     .group-head{ margin:20px 0 4px; font-size:13px; font-weight:700; color:#06345b; }
     .answer{ display:grid; grid-template-columns:220px minmax(0,1fr); gap:6px 18px; padding:11px 0; border-top:1px solid #edf1f5; font-size:12.5px; scroll-margin-top:16px; }
     .answer.here{ background:#f3f8fc; box-shadow:0 0 0 8px #f3f8fc; }
@@ -186,7 +193,7 @@
     <div class="stats" id="stats"></div>
 
     <!-- AGREEMENT RESULTS -->
-    <section class="panel">
+    <section class="panel" id="resultsPanel">
       <h2>Credit agreements</h2>
       <p class="desc" id="resultsMeta">Loading the extracted terms…</p>
       <div class="controls">
@@ -201,7 +208,7 @@
 
     <!-- ONE AGREEMENT -->
     <section class="panel" id="detailPanel" hidden>
-      <div class="controls" style="margin:0 0 4px"><h2 id="detailTitle" style="margin:0"></h2><button class="refresh" id="detailClose" type="button">Close</button></div>
+      <div class="detail-bar"><h2 id="detailTitle"></h2><button class="refresh back" id="detailBack" type="button">↑ Back to table</button><button class="refresh" id="detailClose" type="button">Close</button></div>
       <p class="desc" id="detailMeta"></p>
       <div class="controls">
         <select id="detailShow" aria-label="Answers to show">
@@ -571,10 +578,21 @@
     document.getElementById("fieldSearch").addEventListener("input", renderResults);
     document.getElementById("hideEmpty").addEventListener("change", renderResults);
     document.getElementById("detailShow").addEventListener("change", ()=>renderDetail());
-    document.getElementById("detailClose").addEventListener("click", ()=>{ results.open = null; results.asked++; document.getElementById("detailPanel").hidden = true; });
+    /* Back to the same cell the person clicked. The table keeps its sideways position. */
+    function backToTable(){
+      document.getElementById("resultsPanel").scrollIntoView({ block:"start" });
+      const cell = document.querySelector("#resultsTable td.came-from");
+      const button = cell && cell.closest("tr").querySelector(".open-company");
+      if(button) button.focus({ preventScroll:true });
+    }
+    document.getElementById("detailBack").addEventListener("click", backToTable);
+    document.getElementById("detailClose").addEventListener("click", ()=>{ results.open = null; results.asked++; document.getElementById("detailPanel").hidden = true; backToTable(); });
     document.getElementById("resultsTable").addEventListener("click", event=>{
       const row = event.target.closest("tr[data-file]");
       if(!row) return;
+      const picked = event.target.closest("td");
+      document.querySelectorAll("#resultsTable td.came-from").forEach(td=>td.classList.remove("came-from"));
+      if(picked) picked.classList.add("came-from");
       if(event.target.closest(".open-company")) return openAgreement(row.dataset.file);
       const cell = event.target.closest("td[data-field]");
       if(cell) openAgreement(row.dataset.file, cell.dataset.field, Boolean(cell.dataset.review));
