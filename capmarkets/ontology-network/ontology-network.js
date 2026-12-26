@@ -127,7 +127,7 @@
     const width = canvas.clientWidth, height = canvas.clientHeight, ratio = devicePixelRatio || 1;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
-    if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00022; lastFrame = now; } else lastFrame = performance.now();
+    if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00011; lastFrame = now; } else lastFrame = performance.now();
     project();
     const lit = selected ? new Set([selected, ...near.get(selected)]) : hits, scale = grow();
     // An answer lights up its companies and its term; the term then shows its topic.
