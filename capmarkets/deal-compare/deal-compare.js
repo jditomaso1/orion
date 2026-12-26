@@ -273,7 +273,7 @@
   /* The SEC filing when it is known, otherwise the PDF in Google Drive. */
   function linkOf(d) {
     const url = links[d.row.file_name], sec = typeof url === "string" && url.startsWith("https://www.sec.gov/");
-    return `<a class="link" target="_blank" rel="noopener" href="${esc(sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`)}" title="${esc(d.name)}: open the agreement ${sec ? "on the SEC site" : "in Google Drive"}">${sec ? "SEC filing" : "Drive PDF"} ↗</a>`;
+    return `<a class="link" target="_blank" rel="noopener" href="${esc(sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`)}" title="${esc(d.name)}: open the agreement ${sec ? "on the SEC site" : "in Google Drive"}">Agreement ↗</a>`;
   }
 
   /* ---------- 3. fingerprint ---------- */

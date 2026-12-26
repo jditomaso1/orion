@@ -494,7 +494,7 @@
     const d = deals.find(x => x.id === current); if (!d) return;
     const url = links[d.row.file_name], sec = typeof url === "string" && url.startsWith("https://www.sec.gov/");
     $("dealName").textContent = d.name; $("dealFile").textContent = tidyName(fileTitle(d.row).split(" - ").slice(1).join(", ")) || "Credit agreement";
-    $("dealLink").href = sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`; $("dealLink").textContent = sec ? "SEC filing ↗" : "Drive PDF ↗"; $("dealLink").hidden = false;
+    $("dealLink").href = sec ? url : `https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`; $("dealLink").textContent = "Agreement ↗"; $("dealLink").hidden = false;
   }
   async function choose(id) {
     const mine = ++turn; current = id; vector = []; answers = null; header(); showCodes(); showFields(); $("fieldsSay").textContent = "Loading the answers…";
