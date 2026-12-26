@@ -109,6 +109,18 @@
     .two{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr); gap:22px; align-items:start; } @media (max-width:1050px){ .two{ grid-template-columns:minmax(0,1fr); } }
     #printTable th, #printTable td{ font-size:12.5px; padding:6px 8px; text-align:left; border-bottom:1px solid #eef2f6; background:none; font-weight:400; font-variant-numeric:tabular-nums; } #printTable thead th{ font-weight:600; cursor:default; }
     #printTable button{ border:0; background:none; padding:0; font:500 12.5px Poppins,sans-serif; color:#1f5fbf; cursor:pointer; text-align:left; } #printTable button:hover{ text-decoration:underline; } .gap{ color:#a34c0a; font-size:11px; }
+    .link{ color:#1f5fbf; font-weight:500; font-size:12px; white-space:nowrap; text-decoration:none; } .link:hover{ text-decoration:underline; }
+    .row.tight{ margin:0; } .panel h4{ margin:0 0 6px; font-size:13px; font-weight:600; } .say{ font-size:13.5px; line-height:1.65; margin:0 0 16px; padding:0; max-width:100ch; } ul.say{ list-style:none; } .say b{ font-weight:600; }
+    .two.even{ grid-template-columns:minmax(260px,1fr) minmax(0,1.4fr); } @media (max-width:1050px){ .two.even{ grid-template-columns:minmax(0,1fr); } }
+    .box{ background:#f8fafc; border:1px solid #e3e9f0; border-radius:12px; padding:14px 16px; } .box ul{ margin:0; padding:0; list-style:none; font-size:12.5px; line-height:1.7; } .box .desc{ margin:10px 0 0; }
+    .halves{ display:grid; grid-template-columns:1fr 1fr; gap:18px; } @media (max-width:600px){ .halves{ grid-template-columns:1fr; } }
+    .bars{ list-style:none; margin:0; padding:0; } .bars button, .mix{ display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 28px; gap:10px; align-items:center; width:100%; min-height:32px; padding:3px 8px; border:0; border-radius:7px; background:none; font:400 12.5px Poppins,sans-serif; color:#172033; text-align:left; cursor:pointer; }
+    .bars button:hover, .bars button.on, .mix:hover:enabled{ background:#eef5ff; } .bars i, .mix i{ height:8px; border-radius:4px; background:#e9eef4; overflow:hidden; } .bars i b, .mix i b{ display:block; height:100%; border-radius:4px; background:#1f5fbf; } .bars strong, .mix strong{ text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+    .mix.none{ cursor:default; color:#a34c0a; } .mix.none strong{ color:#a34c0a; }
+    #simWrap{ overflow:auto; } .mainwrap #simGrid{ max-width:none; } .cell{ cursor:pointer; } .key i.ramp{ width:130px; height:10px; border-radius:3px; background:linear-gradient(90deg,#eef4fb,#b7d0ee,#689ad6,#1f5fbf,#123a7a); }
+    #holeGrid{ width:auto; min-width:680px; } #holeGrid th{ font-size:12.5px; font-weight:500; text-align:left; padding:6px 10px 6px 0; background:none; border:0; cursor:default; color:#172033; } #holeGrid thead th{ text-align:center; padding:6px; vertical-align:bottom; } #holeGrid td{ padding:2px; border:0; }
+    #holeGrid button, #holeGrid span{ display:flex; align-items:center; justify-content:center; width:100%; min-width:96px; height:44px; border:0; border-radius:7px; font:600 14px Poppins,sans-serif; } #holeGrid button{ cursor:pointer; } #holeGrid .empty{ border:1.5px dashed #d9a06b; color:#a34c0a; font-weight:500; font-size:12px; background:#fffaf3; }
+    #holeList{ margin:14px 0 0; } #holeMix{ display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:20px 28px; }
   </style>
 </head>
 
@@ -142,6 +154,8 @@
       <button class="tab active" role="tab" aria-selected="true" data-view="map">DEAL MAP</button>
       <button class="tab" role="tab" aria-selected="false" data-view="matrix">MATRIX</button>
       <button class="tab" role="tab" aria-selected="false" data-view="print">FINGERPRINT</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="similar">SIMILARITY</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="holes">PORTFOLIO HOLES</button>
     </nav>
 
     <div class="row" id="filters">
@@ -174,6 +188,29 @@
       <div class="row"><select id="dealA" aria-label="First deal"></select><span>and</span><select id="dealB" aria-label="Second deal"></select><label><input type="checkbox" id="average" checked> Show the average</label></div>
       <div class="key" id="printKey"></div>
       <div class="two"><svg id="print" role="img"></svg><div><table id="printTable"></table><p class="desc" style="margin-top:10px">Click a topic to see both deals’ terms side by side.</p></div></div>
+    </div></section>
+
+    <section id="v-similar" class="view"><div class="panel">
+      <h2>Similarity</h2>
+      <p class="desc">How alike two agreements are, out of 100. Half the score comes from 12 headline terms such as security, size, length, margin and covenants. The other half comes from whether both agreements contain the same provisions.</p>
+      <p class="say" id="simWords"></p>
+      <div class="two even"><div><div class="row"><label for="simDeal">Deals most like</label><select id="simDeal"></select></div><ol class="bars" id="simTop"></ol></div><div id="simPair" class="box"></div></div>
+      <h3 style="margin-top:22px">Every pair</h3>
+      <p class="desc">Deals that read alike sit next to each other. Click a square to see why two deals match or differ.</p>
+      <div class="key" id="simKey"></div>
+      <div id="simWrap" tabindex="0" role="region" aria-label="Similarity of every pair of deals"><svg id="simGrid"></svg></div>
+    </div></section>
+
+    <section id="v-holes" class="view"><div class="panel">
+      <h2>Portfolio holes</h2>
+      <p class="desc">What the agreements in Orion cover, and what they don’t. This counts the agreements loaded so far, not positions anyone holds.</p>
+      <ul class="say" id="holeWords"></ul>
+      <h3 style="margin-top:20px">Where the gaps are</h3>
+      <div class="row"><select id="cutRow" aria-label="Down the side"></select><span>by</span><select id="cutCol" aria-label="Across the top"></select></div>
+      <div style="overflow:auto"><table id="holeGrid"></table></div>
+      <div id="holeList" class="box"></div>
+      <h3 style="margin-top:22px">The full mix</h3>
+      <div id="holeMix"></div>
     </div></section>
   </main>
 
