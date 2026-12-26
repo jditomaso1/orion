@@ -73,7 +73,7 @@
       <style>
         .card.sources{
           border:1px solid #e6e6e6;border-radius:14px;padding:16px;background:#fff;
-          max-width:1160px
+          max-width:1500px
         }
         .card.sources h2{
           margin:0 0 10px;
@@ -129,21 +129,20 @@
         }
       </style>
 
-      <h2 id="sources-title">New Credit Agreements — U.S. Public Companies</h2>
+      <h2 id="sources-title">Credit Agreements — Capital Markets</h2>
       <p class="subnote">
-        10 most recent brand-new credit agreements (no amended-and-restated agreements, no amendments/waivers),
-        most recent first, by execution date. Compiled Aug 10, 2026 from SEC EDGAR 8-K exhibits.
+        122 linked loans from the December 25, 2026 source list. Includes credit agreements and amendments. Amounts represent reported outstanding balances, not total commitments. Identifiers are supplied security identifiers and may differ from exchange tickers.
       </p>
 
       <div class="table-wrap" role="region" aria-label="New credit agreements table">
         <table>
           <thead>
             <tr>
-              <th scope="col">Company</th>
-              <th scope="col">Agreement</th>
-              <th scope="col">Facility</th>
-              <th scope="col">Admin Agent</th>
-              <th scope="col">Dated</th>
+              <th scope="col">Company / Identifier</th>
+              <th scope="col">Security Description</th>
+              <th scope="col">Issue Date</th>
+              <th scope="col">Maturity</th>
+              <th scope="col">Amount Outstanding (USD)</th>
               <th scope="col">Documents</th>
             </tr>
           </thead>
@@ -172,39 +171,17 @@
         }
 
         function renderRow(doc) {
-          const company = escapeHtml(doc.company || "—");
-          const ticker = escapeHtml(doc.ticker || "");
-          const agreement = escapeHtml(doc.agreement || "—");
-          const facility = escapeHtml(doc.facility || "—");
-          const agent = escapeHtml(doc.admin_agent || "—");
-          const dated = escapeHtml(doc.dated || "—");
-
-          const agreementUrl = (doc.agreement_url || "").trim();
-          const filingUrl = (doc.filing_url || "").trim();
-
-          const links = [];
-          if (agreementUrl) {
-            links.push(`<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener">Agreement</a>`);
-          }
-          if (filingUrl) {
-            links.push(`<a class="link" href="${escapeHtml(filingUrl)}" target="_blank" rel="noopener">Filing</a>`);
-          }
-          const linksCell = links.length ? links.join("") : `<span class="muted">—</span>`;
-
-          return `
-            <tr>
-              <td class="row-head" data-label="Company">
-                <span class="co-name">${company}</span>
-                ${ticker ? `<span class="ticker">${ticker}</span>` : ""}
-                <span class="chip">New facility</span>
-              </td>
-              <td data-label="Agreement">${agreement}</td>
-              <td data-label="Facility">${facility}</td>
-              <td data-label="Admin Agent">${agent}</td>
-              <td data-label="Dated">${dated}</td>
-              <td data-label="Documents">${linksCell}</td>
-            </tr>
-          `;
+          const agreementUrl = String(doc.agreement_url || "").trim();
+          const safeLink = /^https:\/\/www\.sec\.gov\/Archives\//i.test(agreementUrl);
+          const amount = Number(doc.amount_outstanding);
+          return `<tr>
+            <td class="row-head" data-label="Company / Identifier"><span class="co-name">${escapeHtml(doc.company)}</span><span class="ticker">${escapeHtml(doc.identifier)}</span></td>
+            <td data-label="Security Description">${escapeHtml(doc.security)}</td>
+            <td data-label="Issue Date">${escapeHtml(doc.issue_date)}</td>
+            <td data-label="Maturity">${escapeHtml(doc.maturity)}</td>
+            <td data-label="Amount Outstanding (USD)">${Number.isFinite(amount) ? new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:0}).format(amount) : "—"}</td>
+            <td data-label="Documents">${safeLink ? `<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener noreferrer">SEC Exhibit</a>` : "—"}</td>
+          </tr>`;
         }
 
         async function loadManifest() {
