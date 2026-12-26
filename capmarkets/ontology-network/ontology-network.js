@@ -1,0 +1,269 @@
+/* The live ontology network. Data: GET /capmarkets/ontology-network */
+(function () {
+  const API = "https://api.private-credit.ai/capmarkets/ontology-network";
+  const KINDS = {
+    company: { color: "#e11d48", size: 12, name: "Company" },
+    topic: { color: "#ea580c", size: 8, name: "Topic" },
+    term: { color: "#eab308", size: 4.6, name: "Credit term" },
+    section: { color: "#16a34a", size: 4, name: "Section it came from" },
+    answer: { color: "#2563eb", size: 2.3, name: "Answer" }
+  };
+  const DRAW_ORDER = ["answer", "section", "term", "topic", "company"];
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const count = value => Number(value || 0).toLocaleString();
+  const short = (text, size) => (text.length > size ? text.slice(0, size - 1).trimEnd() + "…" : text);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = $("plot"), ctx = canvas.getContext("2d");
+
+  let network = null, nodes = [], links = [], near = new Map(), byId = new Map(), simulation = null;
+  let deal = "", topic = "", sharedOnly = false, names = true, selected = null, hits = null, hovered = null;
+  let zoom = 1, panX = 0, panY = 0, touched = false, timer = null, epoch = 0, fresh = new Set(), queued = false;
+
+  /* ---------- what to show ---------- */
+
+  const isShared = node => node.kind !== "answer" || (node.where || []).length > 1;
+
+  function choose() {
+    const all = network.nodes, joined = all.map(() => []);
+    network.edges.forEach(([a, b]) => { joined[a].push(b); joined[b].push(a); });
+    let keep = new Set(all.keys());
+    if (topic) {
+      const start = all.findIndex(node => node.kind === "topic" && node.label === topic);
+      keep = new Set([start]);
+      joined[start]?.forEach(term => { keep.add(term); joined[term].forEach(answer => { if (all[answer].kind === "answer") { keep.add(answer); joined[answer].forEach(i => { if (all[i].kind === "section") keep.add(i); }); } }); });
+      all.forEach((node, i) => { if (node.kind === "company" && joined[i].some(j => keep.has(j))) keep.add(i); });
+    }
+    if (sharedOnly && !deal) {
+      keep = new Set([...keep].filter(i => isShared(all[i])));
+      const used = i => joined[i].some(j => keep.has(j) && all[j].kind === "answer");
+      keep = new Set([...keep].filter(i => all[i].kind !== "term" || used(i)));
+      keep = new Set([...keep].filter(i => all[i].kind !== "topic" || joined[i].some(j => keep.has(j))));
+    }
+    const old = new Map(nodes.map(node => [node.id, node]));
+    const position = new Map();
+    nodes = [...keep].map(i => { const node = { ...all[i] }, before = old.get(node.id); if (before) Object.assign(node, { x: before.x, y: before.y }); position.set(i, node); return node; });
+    links = network.edges.filter(([a, b]) => keep.has(a) && keep.has(b)).map(([a, b]) => ({ source: position.get(a), target: position.get(b) }));
+    byId = new Map(nodes.map(node => [node.id, node]));
+    near = new Map(nodes.map(node => [node, []]));
+    links.forEach(link => { near.get(link.source).push(link.target); near.get(link.target).push(link.source); });
+    nodes.forEach(node => { node.r = KINDS[node.kind].size * (node.kind === "answer" && (node.where || []).length > 1 ? 1.2 + Math.min(node.where.length, 12) * 0.06 : 1); });
+    // A new dot starts beside something it is joined to, so the picture grows instead of jumping.
+    nodes.forEach((node, i) => {
+      if (node.x !== undefined) return;
+      const neighbor = near.get(node).find(other => other.x !== undefined);
+      const angle = i * 2.399963, reach = neighbor ? 12 : 14 * Math.sqrt(i + 1);
+      node.x = (neighbor?.x || 0) + Math.cos(angle) * reach; node.y = (neighbor?.y || 0) + Math.sin(angle) * reach;
+    });
+    const kept = nodes.filter(node => old.has(node.id)).length;
+    return kept > nodes.length * 0.6;
+  }
+
+  function settle(gentle) {
+    simulation?.stop();
+    const degree = node => near.get(node).length;
+    const push = { company: -5200, topic: -420, term: -75, section: -40, answer: -16 };
+    simulation = d3.forceSimulation(nodes)
+      .force("link", d3.forceLink(links)
+        .distance(link => (link.source.kind === "company" || link.target.kind === "company" ? 110 : link.source.kind === "topic" || link.target.kind === "topic" ? 42 : 18))
+        .strength(link => (link.source.kind === "company" || link.target.kind === "company" ? 0.10 : 0.8 / Math.max(1, Math.min(degree(link.source), degree(link.target))))))
+      .force("push", d3.forceManyBody().strength(node => push[node.kind]).theta(1.1).distanceMax(900))
+      .force("space", d3.forceCollide(node => node.r + 1.2).iterations(1))
+      .force("x", d3.forceX().strength(0.035)).force("y", d3.forceY().strength(0.045))
+      .alpha(gentle ? 0.25 : 1).alphaDecay(0.03).stop();
+    if (calm) { simulation.tick(gentle ? 60 : 220); fit(); draw(); return; }
+    if (!gentle) simulation.tick(nodes.length > 2500 ? 40 : 60);
+    fit(); draw();
+    simulation.on("tick", () => { fit(); draw(); }).restart();
+  }
+
+  /* ---------- drawing ---------- */
+
+  function fit() {
+    if (touched || !nodes.length) return;
+    const xs = nodes.map(n => n.x).sort((a, b) => a - b), ys = nodes.map(n => n.y).sort((a, b) => a - b), end = nodes.length - 1;
+    const edge = Math.floor(nodes.length * 0.002);
+    const left = xs[edge], right = xs[end - edge], top = ys[edge], bottom = ys[end - edge];
+    zoom = Math.min((canvas.clientWidth - 70) / Math.max(right - left, 60), (canvas.clientHeight - 50) / Math.max(bottom - top, 60), 3);
+    panX = canvas.clientWidth / 2 - ((left + right) / 2) * zoom; panY = canvas.clientHeight / 2 - ((top + bottom) / 2) * zoom;
+  }
+  const at = node => [node.x * zoom + panX, node.y * zoom + panY];
+  const grow = () => Math.max(0.55, Math.min(2.2, 0.85 * Math.sqrt(zoom / 0.55)));
+  function draw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+
+  function paint() {
+    queued = false;
+    const width = canvas.clientWidth, height = canvas.clientHeight, ratio = devicePixelRatio || 1;
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
+    const lit = selected ? new Set([selected, ...near.get(selected)]) : hits, scale = grow();
+    // An answer lights up its companies and its term; the term then shows its topic.
+    if (selected?.kind === "answer") near.get(selected).filter(n => n.kind === "term").forEach(term => near.get(term).forEach(n => { if (n.kind === "topic") lit.add(n); }));
+    ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6; ctx.globalAlpha = lit ? 0.05 : links.length > 4000 ? 0.13 : 0.26; ctx.beginPath();
+    links.forEach(link => { const a = at(link.source), b = at(link.target); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke();
+    if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
+    DRAW_ORDER.forEach(kind => {
+      ctx.fillStyle = KINDS[kind].color;
+      [false, true].forEach(bright => {
+        ctx.globalAlpha = lit && !bright ? 0.12 : 1; ctx.beginPath();
+        nodes.forEach(node => {
+          if (node.kind !== kind || (lit ? lit.has(node) : true) !== bright) return;
+          const [x, y] = at(node), r = node.r * scale * (lit && bright && kind === "answer" ? 1.5 : 1); if (x < -20 || y < -20 || x > width + 20 || y > height + 20) return;
+          ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
+        });
+        ctx.fill();
+      });
+    });
+    ctx.globalAlpha = 1;
+    nodes.forEach(node => { if (fresh.has(node.file_id)) { const [x, y] = at(node); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, node.r * scale + 6, 0, 6.2832); ctx.stroke(); } });
+    if (names || lit || hovered) label(lit, scale, width);
+  }
+
+  const title = node => (node.kind === "answer" ? `${near.get(node)?.find(n => n.kind === "term")?.label || "Answer"}: ${node.label}` : node.label);
+
+  function label(lit, scale, width) {
+    const wanted = nodes.filter(node => node === hovered || node === selected || (lit ? lit.has(node) && (node.kind !== "answer" || lit.size < 16) : names && (node.kind === "company" || node.kind === "topic" || (node.kind === "term" && zoom > 1.5))));
+    const rank = node => (node === hovered ? 0 : node === selected ? 1 : node.kind === "company" ? 2 : node.kind === "topic" ? 3 : node.kind === "term" ? 4 : 5);
+    wanted.sort((a, b) => rank(a) - rank(b)); const used = [];
+    ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    wanted.forEach(node => {
+      const [x, y] = at(node), text = short(title(node), node === hovered || node === selected ? 90 : 42), gap = node.r * scale + 5;
+      if (x < 0 || x > width || y < 0 || y > canvas.clientHeight) return;
+      ctx.font = `${node.kind === "company" ? "600 13px" : "500 11.5px"} Poppins, sans-serif`;
+      const wide = ctx.measureText(text).width; let left = x + gap; if (left + wide > width - 6) left = Math.max(6, x - gap - wide);
+      const box = [left - 3, y - 8, left + wide + 3, y + 8];
+      if (node !== hovered && node !== selected && used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) return;
+      used.push(box); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(251,252,254,.95)"; ctx.strokeText(text, left, y); ctx.fillStyle = "#172033"; ctx.fillText(text, left, y);
+    });
+  }
+
+  /* ---------- the side panel ---------- */
+
+  function linkedList(list, limit) {
+    const shown = list.slice(0, limit).map(node => `<button class="linked" type="button" data-id="${esc(node.id)}">${esc(short(title(node), 110))}</button>`).join("");
+    return shown + (list.length > limit ? `<div class="placeholder">+${count(list.length - limit)} more</div>` : "");
+  }
+
+  function detail() {
+    const box = $("nodeDetail");
+    if (!selected) { box.className = "placeholder"; box.textContent = hits ? (hits.size ? `${count(hits.size)} dots match. Click one to see what it connects to.` : "Nothing matches. Try another word.") : "Click a dot to see what it is, where it came from and which deals share it."; return; }
+    const around = near.get(selected), of = kind => around.filter(node => node.kind === kind).sort((a, b) => (b.where?.length || 0) - (a.where?.length || 0) || a.label.localeCompare(b.label));
+    let html = `<div class="detail-title">${esc(title(selected))}</div><div class="detail-sub">${KINDS[selected.kind].name}</div>`;
+    const block = (name, body) => { if (body) html += `<div class="found-head">${name}</div>${body}`; };
+    if (selected.kind === "answer") {
+      const deals = new Map((network.deals || []).map(d => [d.file_id, d.name]));
+      block((selected.where || []).length > 1 ? `Shared by ${selected.where.length} deals` : "Given by one deal", (selected.where || []).map(place =>
+        `<button class="linked" type="button" data-id="c:${esc(place.deal)}">${esc(deals.get(place.deal) || place.deal)}${place.check ? ` <span class="check-this">Double-check</span>` : ""}<br><small>${esc([place.item, place.section, place.page && `page ${place.page}`].filter(Boolean).join(" · "))}</small></button>`).join(""));
+      const term = of("term")[0];
+      if (term) block("Other answers to this term", linkedList(near.get(term).filter(n => n.kind === "answer" && n !== selected).sort((a, b) => (b.where?.length || 0) - (a.where?.length || 0)), 6));
+    } else {
+      const answers = of("answer"), shared = answers.filter(node => (node.where || []).length > 1);
+      if (selected.kind === "company") {
+        html += `<div class="kv"><div class="k">Answers</div><div class="v">${count(answers.length)}</div>${deal ? "" : `<div class="k">Shared</div><div class="v">${count(shared.length)}</div>`}</div>`;
+        if (!deal) html += `<div class="tags"><button class="view-button" type="button" data-open="${esc(selected.file_id)}">Open this deal</button></div>`;
+        block(deal ? "Its answers" : "Shared with other deals", linkedList(deal ? answers : shared, 14));
+      } else { block("Topic", linkedList(of("topic"), 3)); block("Credit terms", linkedList(of("term"), 30)); block("Answers, most shared first", linkedList(answers, 14)); }
+    }
+    box.className = ""; box.innerHTML = html;
+  }
+
+  function pick(node) { selected = node === selected ? null : node; if (selected) hits = null; detail(); draw(); }
+
+  /* ---------- numbers, menus and status ---------- */
+
+  const when = iso => new Date(iso);
+  function summary() {
+    const stats = network.stats || {}, deals = [...(network.deals || [])].reverse(), last = deals[0];
+    if (!deal) { $("statTerms").textContent = count(stats.terms); $("statAnswers").textContent = count(stats.answers); $("statShared").textContent = count(stats.shared_answers); }
+    $("statDeals").textContent = count(deals.length);
+    $("statLast").textContent = last?.created_at ? when(last.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
+    $("statLastName").textContent = last ? last.name : "newest agreement";
+    const sorted = [...deals].sort((a, b) => a.name.localeCompare(b.name));
+    $("dealFilter").innerHTML = `<option value="">All deals</option>` + sorted.map(d => `<option value="${esc(d.file_id)}">${esc(d.name)}</option>`).join(""); $("dealFilter").value = deal;
+    const topics = network.nodes.filter(n => n.kind === "topic").map(n => n.label).sort();
+    if (topic && !topics.includes(topic)) topic = "";
+    $("topicFilter").innerHTML = `<option value="">All topics</option>` + topics.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(""); $("topicFilter").value = topic;
+    $("dealList").innerHTML = deals.length ? deals.slice(0, 12).map(d => `<button class="deal" type="button" data-open="${esc(d.file_id)}" style="--deal-color:${fresh.has(d.file_id) ? "#16a34a" : KINDS.company.color}"><div class="deal-name">${esc(d.name)}${fresh.has(d.file_id) ? " · just added" : ""}</div><div class="deal-meta">${d.created_at ? esc(when(d.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : ""}</div></button>`).join("") + (deals.length > 12 ? `<div class="placeholder">+${count(deals.length - 12)} more in the Deal menu</div>` : "") : `<div class="placeholder">No agreements have been read yet. Run one on the Distiller page.</div>`;
+    const source = network.source || {}; $("sourceNote").innerHTML = `<strong>${esc(source.database)}</strong><br>${esc((source.tables || []).join(" · "))}`;
+    const used = new Set(network.nodes.map(n => n.kind)); $("legend").innerHTML = Object.entries(KINDS).filter(([kind]) => used.has(kind)).map(([, k]) => `<span class="legend-item"><i class="legend-dot" style="background:${k.color}"></i>${k.name}</span>`).join("");
+  }
+
+  function status(note) {
+    const stats = network?.stats || {}, part = stats.answers_shown < stats.answers ? ` · ${count(stats.answers_shown)} of ${count(stats.answers)} answers drawn` : "";
+    $("status").textContent = `${note ? `${note} · ` : ""}${count(nodes.length)} dots · ${count(links.length)} lines${part} · checked ${new Date().toLocaleTimeString()}`;
+  }
+
+  function show(refreshing) {
+    const chosen = selected?.id, gentle = choose();
+    selected = chosen ? byId.get(chosen) || null : null; hovered = null; find(true);
+    const name = (network.deals || []).find(d => d.file_id === deal)?.name;
+    $("mapTitle").textContent = [deal ? name || "One deal" : "All deals", topic].filter(Boolean).join(" · ");
+    $("mapSubtitle").textContent = deal ? "One deal, with the section each answer came from." : "Click a dot to light up everything it connects to.";
+    const message = $("plotMessage"), empty = !nodes.length; message.textContent = empty ? "No agreements have been read yet." : ""; message.classList.toggle("show", empty);
+    canvas.setAttribute("aria-label", `Network of ${nodes.length} dots and ${links.length} lines for ${$("mapTitle").textContent}`);
+    detail(); if (!empty) settle(refreshing || gentle); else { simulation?.stop(); draw(); }
+  }
+
+  /* ---------- live data ---------- */
+
+  async function load({ quiet = false } = {}) {
+    const mine = ++epoch, button = $("refreshBtn"); button.disabled = true; if (!quiet) $("status").textContent = "Loading live network…";
+    try {
+      const query = new URLSearchParams(); if (deal) query.set("file_id", deal); if (quiet && network?.edition) query.set("known", network.edition);
+      const response = await fetch(`${API}?${query}`, { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
+      if (response.status === 401 || response.status === 403) { location.replace(`/capmarkets/signin/signin.html?next=${encodeURIComponent(location.pathname)}`); return; }
+      if (!response.ok) throw new Error(`The network could not be loaded (${response.status})`);
+      const result = await response.json(); if (mine !== epoch) return;
+      if (result.unchanged) { status(); return; }
+      const before = network && new Map((network.deals || []).map(d => [d.file_id, d.created_at]));
+      const added = before ? (result.deals || []).filter(d => before.get(d.file_id) !== d.created_at) : [];
+      if (added.length) fresh = new Set(added.map(d => d.file_id));
+      network = result; summary(); show(quiet); status(added.length ? `Added ${added.map(d => d.name).join(", ")}` : "");
+    } catch (error) {
+      if (mine !== epoch) return; console.error(error);
+      $("status").innerHTML = `<span class="error">${esc(error.message)}. ${network ? "Showing the last version." : "Orion may be waking up; try Refresh network."}</span>`;
+      if (!network) { $("plotMessage").textContent = "The live network is temporarily unavailable."; $("plotMessage").classList.add("show"); }
+    } finally { if (mine === epoch) button.disabled = false; }
+  }
+
+  function open(fileId) { deal = fileId; topic = ""; selected = null; hits = null; $("find").value = ""; touched = false; nodes = []; $("dealFilter").value = deal; load(); }
+  function find(silent) {
+    const words = $("find").value.trim().toLowerCase();
+    hits = words ? new Set(nodes.filter(node => title(node).toLowerCase().includes(words))) : null;
+    if (!silent) { selected = null; detail(); draw(); }
+  }
+  function configure() { clearInterval(timer); timer = $("autoRefresh").checked ? setInterval(() => { if (!document.hidden) load({ quiet: true }); }, 60000) : null; }
+
+  /* ---------- mouse, touch and buttons ---------- */
+
+  function under(event) {
+    const box = canvas.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top, scale = grow(); let best = null, reach = event.pointerType === "touch" ? 20 : 11;
+    nodes.forEach(node => { const [a, b] = at(node), gap = Math.hypot(a - x, b - y) - node.r * scale * 0.7; if (gap < reach) { reach = gap; best = node; } }); return best;
+  }
+  function zoomBy(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) { touched = true; const next = Math.max(0.05, Math.min(12, zoom * factor)), k = next / zoom; panX = x - (x - panX) * k; panY = y - (y - panY) * k; zoom = next; draw(); }
+  const fingers = new Map(); let drag = null, pinch = 0;
+  canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); fingers.set(event.pointerId, [event.clientX, event.clientY]); drag = { x: event.clientX, y: event.clientY, panX, panY, moved: fingers.size > 1 }; pinch = 0; });
+  canvas.addEventListener("pointermove", event => {
+    if (fingers.has(event.pointerId)) fingers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (fingers.size === 2) { const [a, b] = [...fingers.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]), box = canvas.getBoundingClientRect(); if (pinch) zoomBy(gap / pinch, (a[0] + b[0]) / 2 - box.left, (a[1] + b[1]) / 2 - box.top); pinch = gap; if (drag) drag.moved = true; return; }
+    if (drag) { const dx = event.clientX - drag.x, dy = event.clientY - drag.y; if (Math.hypot(dx, dy) > 4) drag.moved = true; if (drag.moved) { touched = true; panX = drag.panX + dx; panY = drag.panY + dy; canvas.style.cursor = "grabbing"; draw(); } return; }
+    const node = under(event); if (node !== hovered) { hovered = node; canvas.style.cursor = node ? "pointer" : "grab"; draw(); }
+  });
+  const lift = event => { fingers.delete(event.pointerId); if (drag && !drag.moved && event.type === "pointerup") { const node = under(event); if (node || selected) pick(node); } if (fingers.size === 1) { const [x, y] = [...fingers.values()][0]; drag = { x, y, panX, panY, moved: true }; } else drag = null; pinch = 0; canvas.style.cursor = "grab"; };
+  canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
+  canvas.addEventListener("pointerleave", () => { if (hovered && !drag) { hovered = null; draw(); } });
+  canvas.addEventListener("wheel", event => { event.preventDefault(); const box = canvas.getBoundingClientRect(); zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), event.clientX - box.left, event.clientY - box.top); }, { passive: false });
+  canvas.addEventListener("keydown", event => { const step = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key]; if (step) { event.preventDefault(); touched = true; panX += step[0]; panY += step[1]; draw(); } else if (event.key === "+" || event.key === "=") zoomBy(1.3); else if (event.key === "-") zoomBy(1 / 1.3); else if (event.key === "Escape" && selected) pick(null); });
+  document.querySelector(".side").addEventListener("click", event => { const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
+  $("dealFilter").addEventListener("change", event => open(event.target.value));
+  $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
+  $("find").addEventListener("input", () => find());
+  $("sharedBtn").addEventListener("click", () => { sharedOnly = !sharedOnly; $("sharedBtn").setAttribute("aria-pressed", String(sharedOnly)); $("sharedBtn").textContent = `Shared answers only: ${sharedOnly ? "On" : "Off"}`; if (!network) return; touched = false; if (deal) { deal = ""; open(""); } else { show(false); status(); } });
+  $("namesBtn").addEventListener("click", () => { names = !names; $("namesBtn").setAttribute("aria-pressed", String(names)); $("namesBtn").textContent = `Names: ${names ? "On" : "Off"}`; draw(); });
+  $("zoomIn").addEventListener("click", () => zoomBy(1.4)); $("zoomOut").addEventListener("click", () => zoomBy(1 / 1.4));
+  $("resetBtn").addEventListener("click", () => { touched = false; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });
+  $("refreshBtn").addEventListener("click", () => load()); $("autoRefresh").addEventListener("change", configure);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && timer && network) load({ quiet: true }); });
+  new ResizeObserver(() => { fit(); draw(); }).observe(canvas); document.fonts?.ready.then(draw);
+  configure(); load();
+})();
