@@ -38,13 +38,8 @@
       .mainwrap { margin-left:0; padding:16px; }
     }
 
-    h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; }
+    .mainwrap h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; }
     .sub{ color:#64748b; font-size:13px; margin:0 0 14px; max-width:760px; }
-    .sample-banner{
-      display:inline-block; background:#fff7ed; color:#a34c0a; border:1px solid #fed7aa;
-      border-radius:8px; padding:8px 12px; font-size:12px; font-weight:600; margin-bottom:18px;
-    }
-
     /* ---- in-section tabs ---- */
     .tabs{
       display:flex; gap:5px; margin:0 0 16px; padding:6px; background:#fff;
@@ -76,46 +71,44 @@
     }
     thead th.no-sort{ cursor:default; }
     tbody td{ padding:7px 8px; border-bottom:1px solid #f2f2f2; font-size:11.5px; vertical-align:middle; }
-    /* keep the company column from hogging width */
-    #scoreTable td:first-child, #scoreTable th:first-child{ max-width:150px; }
-    tbody tr:last-child td{ border-bottom:0; }
-    .co{ font-weight:600; }
-    .tk{ display:block; color:#64748b; font-size:10.5px; margin-top:1px; }
-    .tag{ display:inline-block; padding:2px 6px; border-radius:999px; background:#eef2f7; color:#52657d; font-size:10px; font-weight:600; white-space:nowrap; }
-    .tag.sec{ background:#eef5ff; color:#1f5fbf; }
-    .tag.uns{ background:#f1f5f9; color:#52657d; }
-    .num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-    th.num{ text-align:right; }
-
-    .scorewrap{ display:flex; align-items:center; gap:6px; justify-content:flex-end; }
-    .scorebar{ width:32px; height:6px; border-radius:999px; background:#eef2f7; overflow:hidden; }
-    .scorebar > i{ display:block; height:100%; background:#1f5fbf; }
-    .scoreval{ font-weight:700; font-variant-numeric:tabular-nums; min-width:26px; text-align:right; }
-
-    .heat td, .heat th{ text-align:center; font-size:11px; padding:7px 8px; white-space:nowrap; }
-    .heat th{ background:#fafafa; font-weight:700; }
-    .heat td.rowlabel, .heat th.rowlabel{ text-align:left; position:sticky; left:0; background:#fff; z-index:1; font-weight:700; }
-    .heat th.rowlabel{ background:#fafafa; }
-    .heat td.cell{ border-radius:4px; }
-
-    .picker{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
-    .picker label{
-      display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid #e2e8f0;
-      border-radius:999px; font-size:11.5px; cursor:pointer; background:#fff;
-    }
-    .picker label.on{ background:#eef5ff; border-color:#bcd4f5; color:#1f5fbf; font-weight:600; }
-    .side-dim{ font-weight:700; color:#36536e; background:#f8fafc; }
-
-    .holes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
-    .hole{ border:1px solid #eef2f7; border-radius:10px; padding:11px 13px; background:#f9fbfd; }
-    .hole .k{ font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; }
-    .hole .v{ margin-top:4px; font-size:12.5px; line-height:1.5; color:#37475a; }
-    .hole.warn{ background:#fff7ed; border-color:#fed7aa; }
-    .hole.warn .k{ color:#a34c0a; }
-
-    .link{ color:#1f5fbf; text-decoration:none; font-weight:600; font-size:11.5px; }
-    .link:hover{ text-decoration:underline; }
-    .muted{ color:#64748b; }
+    [hidden]{ display:none !important; }
+    .banner{ display:inline-block; background:#ecfdf3; color:#17623a; border:1px solid #bbe7cb; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:500; }
+    .banner.bad{ background:#fff7ed; color:#a34c0a; border-color:#fed7aa; }
+    .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 14px; }
+    .btn, .mainwrap select{ font:500 12.5px Poppins,sans-serif; min-height:36px; padding:0 12px; border:1px solid #d5dde7; border-radius:8px; background:#fff; color:#172033; }
+    .btn{ cursor:pointer; } .btn:hover{ border-color:#1f5fbf; color:#1f5fbf; } .btn:disabled{ opacity:.55; }
+    .mainwrap select{ padding-right:28px; max-width:100%; }
+    :focus-visible{ outline:2px solid #1f5fbf; outline-offset:2px; }
+    .mainwrap label, .mainwrap .row > span{ font-size:12.5px; }
+    details.pick{ position:relative; } details.pick > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; }
+    .drop{ position:absolute; z-index:20; top:42px; left:0; width:min(560px,86vw); max-height:360px; overflow:auto; background:#fff; border:1px solid #d5dde7; border-radius:12px; padding:14px; box-shadow:0 8px 24px rgba(0,43,81,.14); }
+    #companyList{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:6px 12px; }
+    .panel{ max-width:1400px; } .tabs{ max-width:1400px; }
+    .panel h2{ font-size:17px; font-weight:600; } .panel h3{ margin:0 0 8px; font-size:15px; font-weight:600; }
+    .panel .desc{ font-size:13px; color:#52657d; max-width:78ch; }
+    .key{ display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12.5px; margin:0 0 8px; color:#37475a; }
+    .key span{ display:inline-flex; align-items:center; gap:6px; } .key i{ width:11px; height:11px; border-radius:50%; }
+    .key i.bar{ width:2px; height:15px; border-radius:2px; background:#6b7a8c; } .key i.hollow{ border:1.5px dashed #6b7a8c; } .key i.dash{ width:20px; height:0; border-radius:0; border-top:2px dashed #6b7a8c; }
+    #mapWrap{ position:relative; } .mainwrap svg{ display:block; width:100%; } svg text{ font:400 12px Poppins,sans-serif; fill:#52657d; }
+    svg .name{ fill:#172033; font-weight:500; font-size:11.5px; pointer-events:none; } svg .grid, svg .ring{ stroke:#e3e9f0; fill:none; } svg .axis{ stroke:#b9c5d2; }
+    .dot{ cursor:pointer; outline:none; } .dot:hover .mark, .dot:focus-visible .mark, .dot.on .mark{ fill-opacity:.95; stroke:#172033; }
+    #tip{ position:absolute; pointer-events:none; background:#172033; color:#fff; border-radius:8px; padding:8px 11px; font-size:12px; line-height:1.5; max-width:280px; } #tip span, #tip b{ display:block; } #tip b{ font-weight:600; }
+    #card{ border-top:1px solid #e6ebf1; margin-top:14px; padding-top:14px; }
+    .mainwrap dl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px 18px; margin:0 0 14px; } .mainwrap dt{ font-size:12px; color:#64748b; } .mainwrap dd{ margin:1px 0 0; font-size:13px; font-weight:500; }
+    #matrix{ table-layout:fixed; } #matrixWrap{ overflow:auto; max-height:72vh; border:1px solid #e3e9f0; border-radius:12px; }
+    #matrix th{ font-size:12.5px; font-weight:600; text-align:left; vertical-align:top; padding:9px 10px; color:#172033; cursor:default; background:#f8fafc; border-bottom:1px solid #e3e9f0; line-height:1.35; }
+    #matrix thead th{ position:sticky; top:0; z-index:2; } #matrix th:first-child{ position:sticky; left:0; z-index:1; width:170px; min-width:170px; border-right:1px solid #e3e9f0; } #matrix thead th:first-child{ z-index:3; }
+    #matrix em{ font-style:normal; font-size:10.5px; color:#17623a; background:#ecfdf3; border-radius:5px; padding:1px 5px; }
+    #matrix td{ padding:0; vertical-align:top; border-bottom:1px solid #eef2f6; height:1px; } #matrix td.odd, .odd{ background:#fff0d6; } .odd{ padding:1px 6px; border-radius:4px; color:#6d3f00; } #matrix td.odd{ border-radius:0; }
+    #matrix .here{ box-shadow:inset 2px 0 #1f5fbf, inset -2px 0 #1f5fbf; }
+    #matrix td button{ display:block; width:100%; height:100%; min-width:0; text-align:left; vertical-align:top; border:0; background:none; font:400 12.5px/1.45 Poppins,sans-serif; color:#172033; padding:9px 10px; cursor:pointer; overflow-wrap:anywhere; }
+    #matrix td button{ display:flex; flex-direction:column; justify-content:flex-start; gap:3px; } #matrix td button:hover{ background:rgba(31,95,191,.07); }
+    #matrix small{ font-size:11px; color:#64748b; } .quiet{ color:#64748b; } #matrix small.check{ color:#a34c0a; }
+    #clause{ border:1px solid #cfdcec; background:#f8fbff; border-radius:12px; padding:14px 16px; margin-top:14px; } .top{ display:flex; justify-content:space-between; align-items:start; gap:12px; }
+    .quote{ margin:10px 0 14px; font-size:13px; } .quote b{ font-weight:600; } .mainwrap blockquote{ margin:6px 0; padding:0; color:#37475a; line-height:1.6; white-space:pre-line; max-width:90ch; } .quote small{ color:#64748b; }
+    .two{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr); gap:22px; align-items:start; } @media (max-width:1050px){ .two{ grid-template-columns:minmax(0,1fr); } }
+    #printTable th, #printTable td{ font-size:12.5px; padding:6px 8px; text-align:left; border-bottom:1px solid #eef2f6; background:none; font-weight:400; font-variant-numeric:tabular-nums; } #printTable thead th{ font-weight:600; cursor:default; }
+    #printTable button{ border:0; background:none; padding:0; font:500 12.5px Poppins,sans-serif; color:#1f5fbf; cursor:pointer; text-align:left; } #printTable button:hover{ text-decoration:underline; } .gap{ color:#a34c0a; font-size:11px; }
   </style>
 </head>
 
@@ -142,290 +135,49 @@
   <main class="mainwrap">
 
     <h1>Deal Compare</h1>
-    <p class="sub">
-      Compare credit agreements side by side, rank them, and spot gaps across the book.
-      Scores, similarity, and portfolio holes are derived from the extracted deal metrics.
-    </p>
-    <div class="sample-banner" id="sampleBanner">Loading…</div>
+    <p class="sub">See how your credit agreements stack up against each other. Every number comes from the live database, so new agreements appear here on their own.</p>
+    <div class="row"><div class="banner" id="banner" role="status">Loading live data…</div><button class="btn" id="refresh">Refresh</button></div>
 
-    <!-- TAB BAR -->
-    <nav class="tabs" aria-label="Deal compare views">
-      <button class="tab active" data-view="v-score">SCORECARD</button>
-      <button class="tab" data-view="v-sim">SIMILARITY</button>
-      <button class="tab" data-view="v-side">SIDE-BY-SIDE</button>
-      <button class="tab" data-view="v-holes">PORTFOLIO HOLES</button>
+    <nav class="tabs" role="tablist" aria-label="Deal compare views">
+      <button class="tab active" role="tab" aria-selected="true" data-view="map">DEAL MAP</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="matrix">MATRIX</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="print">FINGERPRINT</button>
     </nav>
 
-    <!-- VIEW: RANKING SCORECARD -->
-    <section id="v-score" class="view active">
-      <div class="panel">
-        <h2>Ranking scorecard</h2>
-        <p class="desc">Composite score normalizes each dimension across the book (higher size / spread / covenant tightness = better; lower leverage = better). Click a column to sort.</p>
-        <div class="table-wrap">
-          <table id="scoreTable"><thead></thead><tbody></tbody></table>
-        </div>
-      </div>
-    </section>
+    <div class="row" id="filters">
+      <select id="kind" aria-label="Type of deal"><option value="">All deals</option></select>
+      <details class="pick"><summary class="btn" id="companySummary">Choose companies</summary>
+        <div class="drop"><div class="row"><button class="btn" id="allOn">Show all</button><button class="btn" id="allOff">Clear all</button></div><div id="companyList"></div></div>
+      </details>
+    </div>
 
-    <!-- VIEW: SIMILARITY MATRIX -->
-    <section id="v-sim" class="view">
-      <div class="panel">
-        <h2>Similarity matrix</h2>
-        <p class="desc">How alike each pair of deals is across normalized features. Darker = more similar. <span class="muted">(Placeholder derived from the sample metrics; the live version will use the actual embedding vectors.)</span></p>
-        <div class="table-wrap">
-          <table class="heat" id="heatTable"></table>
-        </div>
-      </div>
-    </section>
+    <section id="v-map" class="view active"><div class="panel">
+      <h2>Deal map</h2>
+      <p class="desc">One bubble per agreement. Longer deals sit to the right, more expensive ones sit higher, and bigger bubbles are bigger deals. The height is the margin over the benchmark; each line up is double the one below.</p>
+      <div class="key" id="mapKey"></div>
+      <div id="mapWrap"><svg id="map" role="group" aria-label="Deals by length and margin"></svg><div id="tip" hidden></div></div>
+      <p class="desc" id="mapNote" style="margin-top:10px"></p>
+      <div id="card"></div>
+    </div></section>
 
-    <!-- VIEW: SIDE BY SIDE -->
-    <section id="v-side" class="view">
-      <div class="panel">
-        <h2>Side-by-side compare</h2>
-        <p class="desc">Pick deals to line their terms up in columns.</p>
-        <div class="picker" id="picker"></div>
-        <div class="table-wrap">
-          <table id="sideTable"><tbody></tbody></table>
-        </div>
-      </div>
-    </section>
+    <section id="v-matrix" class="view"><div class="panel">
+      <h2>Ontology matrix</h2>
+      <p class="desc" id="matrixNote"></p>
+      <div class="row"><label for="section">Terms to show</label><select id="section"><option value="">Key terms</option></select></div>
+      <div id="matrixWrap" tabindex="0" role="region" aria-label="Terms by company"><table id="matrix"></table></div>
+      <div id="clause" hidden></div>
+    </div></section>
 
-    <!-- VIEW: PORTFOLIO HOLES -->
-    <section id="v-holes" class="view">
-      <div class="panel">
-        <h2>Portfolio holes</h2>
-        <p class="desc">Auto-derived concentration &amp; gap observations across the book.</p>
-        <div class="holes" id="holes"></div>
-      </div>
-    </section>
-
+    <section id="v-print" class="view"><div class="panel">
+      <h2>Deal fingerprint</h2>
+      <p class="desc">The farther out a shape reaches, the more of that topic’s questions the agreement answers. It shows how much detail Orion found, not how tight or loose the terms are.</p>
+      <div class="row"><select id="dealA" aria-label="First deal"></select><span>and</span><select id="dealB" aria-label="Second deal"></select><label><input type="checkbox" id="average" checked> Show the average</label></div>
+      <div class="key" id="printKey"></div>
+      <div class="two"><svg id="print" role="img"></svg><div><table id="printTable"></table><p class="desc" style="margin-top:10px">Click a topic to see both deals’ terms side by side.</p></div></div>
+    </div></section>
   </main>
 
-  <script>
-    const MANIFEST_URL = "/capmarkets/data/deal_compare.json";
-
-    // Numeric dimensions used for scoring + similarity. better: 'high' | 'low' | null (excluded from score)
-    const NUM_DIMS = [
-      { key:"size_mm",         label:"Size ($mm)",   better:"high", fmt:v=>"$"+num(v) },
-      { key:"spread_bps",      label:"Spread (bps)", better:"high", fmt:v=>num(v) },
-      { key:"leverage_gross",  label:"Gross Lev",    better:"low",  fmt:v=>v.toFixed(1)+"x" },
-      { key:"leverage_net",    label:"Net Lev",      better:"low",  fmt:v=>v.toFixed(1)+"x" },
-      { key:"tenor_years",     label:"Tenor",        better:null,   fmt:v=>v+"y" },
-      { key:"covenant_score",  label:"Covenant",     better:"high", fmt:v=>String(v) },
-    ];
-    const TEXT_DIMS = [
-      { key:"facility", label:"Facility" },
-      { key:"security", label:"Security" },
-    ];
-
-    let DEALS = [];
-    let RANGES = {};
-    let sortKey = "score", sortDir = -1;
-    let selected = new Set();
-
-    function num(n){ return Number(n).toLocaleString("en-US"); }
-    function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-    function shortTicker(t){ const s=String(t||""); const i=s.indexOf(":"); return (i>=0? s.slice(i+1): s).trim(); }
-
-    function computeRanges(){
-      RANGES = {};
-      NUM_DIMS.forEach(d=>{
-        const vals = DEALS.map(x=>Number(x[d.key])).filter(v=>!isNaN(v));
-        RANGES[d.key] = { min: Math.min(...vals), max: Math.max(...vals) };
-      });
-    }
-    function norm(key, v){
-      const r = RANGES[key]; if(!r) return 0.5;
-      if(r.max === r.min) return 0.5;
-      return (Number(v) - r.min) / (r.max - r.min);
-    }
-    function scoreOf(d){
-      const scored = NUM_DIMS.filter(x=>x.better);
-      let sum=0;
-      scored.forEach(x=>{
-        const n = norm(x.key, d[x.key]);
-        sum += (x.better==="high") ? n : (1-n);
-      });
-      return Math.round((sum/scored.length)*100);
-    }
-    function featureVec(d){ return NUM_DIMS.map(x=>norm(x.key, d[x.key])); }
-    function similarity(a,b){
-      const va=featureVec(a), vb=featureVec(b);
-      let sq=0; for(let i=0;i<va.length;i++){ const diff=va[i]-vb[i]; sq+=diff*diff; }
-      const dist=Math.sqrt(sq), maxDist=Math.sqrt(va.length);
-      return Math.max(0, Math.min(1, 1 - dist/maxDist));
-    }
-    function heatStyle(s){
-      const a = (0.10 + 0.90*s).toFixed(3);
-      const fg = s>0.62 ? "#fff" : "#1b2a3a";
-      return `background:rgba(24,122,186,${a});color:${fg}`;
-    }
-
-    /* ---------- SCORECARD ---------- */
-    function renderScorecard(){
-      const cols = [
-        { key:"company", label:"Company", num:false },
-        ...TEXT_DIMS.map(d=>({ key:d.key, label:d.label, num:false })),
-        ...NUM_DIMS.map(d=>({ key:d.key, label:d.label, num:true })),
-        { key:"score", label:"Score", num:true },
-      ];
-      const thead = document.querySelector("#scoreTable thead");
-      thead.innerHTML = "<tr>" + cols.map(c=>{
-        const arrow = sortKey===c.key ? (sortDir<0?" ▾":" ▴") : "";
-        return `<th data-key="${c.key}" class="${c.num?'num':''}">${esc(c.label)}${arrow}</th>`;
-      }).join("") + "</tr>";
-      thead.querySelectorAll("th").forEach(th=>{
-        th.addEventListener("click", ()=>{
-          const k = th.getAttribute("data-key");
-          if(sortKey===k){ sortDir *= -1; } else { sortKey=k; sortDir = (k==="company")?1:-1; }
-          renderScorecard();
-        });
-      });
-
-      const rows = [...DEALS].sort((a,b)=>{
-        let av=a[sortKey], bv=b[sortKey];
-        if(typeof av==="string"){ return sortDir*av.localeCompare(bv); }
-        return sortDir*((av||0)-(bv||0));
-      });
-
-      const tbody = document.querySelector("#scoreTable tbody");
-      tbody.innerHTML = rows.map(d=>{
-        const secClass = /unsec/i.test(d.security) ? "uns" : "sec";
-        const numCells = NUM_DIMS.map(x=>`<td class="num">${x.fmt(Number(d[x.key]))}</td>`).join("");
-        return `<tr>
-          <td><span class="co">${esc(d.company)}</span><span class="tk">${esc(d.ticker)}</span></td>
-          <td><span class="tag">${esc(d.facility)}</span></td>
-          <td><span class="tag ${secClass}">${esc(d.security)}</span></td>
-          ${numCells}
-          <td class="num"><span class="scorewrap"><span class="scorebar"><i style="width:${d.score}%"></i></span><span class="scoreval">${d.score}</span></span></td>
-        </tr>`;
-      }).join("");
-    }
-
-    /* ---------- HEATMAP ---------- */
-    function renderHeat(){
-      const t = document.getElementById("heatTable");
-      const head = "<tr><th class='rowlabel'>&nbsp;</th>" +
-        DEALS.map(d=>`<th title="${esc(d.company)}">${esc(shortTicker(d.ticker))}</th>`).join("") + "</tr>";
-      const body = DEALS.map(a=>{
-        const cells = DEALS.map(b=>{
-          const s = a.id===b.id ? 1 : similarity(a,b);
-          return `<td class="cell" style="${heatStyle(s)}" title="${esc(shortTicker(a.ticker))} vs ${esc(shortTicker(b.ticker))}: ${s.toFixed(2)}">${s.toFixed(2)}</td>`;
-        }).join("");
-        return `<tr><td class="rowlabel" title="${esc(a.company)}">${esc(shortTicker(a.ticker))}</td>${cells}</tr>`;
-      }).join("");
-      t.innerHTML = "<thead>"+head+"</thead><tbody>"+body+"</tbody>";
-    }
-
-    /* ---------- SIDE BY SIDE ---------- */
-    function renderPicker(){
-      const p = document.getElementById("picker");
-      p.innerHTML = DEALS.map(d=>{
-        const on = selected.has(d.id) ? "on" : "";
-        return `<label class="${on}" data-id="${d.id}">
-          <input type="checkbox" ${selected.has(d.id)?"checked":""} style="accent-color:#1f5fbf"> ${esc(shortTicker(d.ticker))}
-        </label>`;
-      }).join("");
-      p.querySelectorAll("label").forEach(l=>{
-        l.addEventListener("click", (e)=>{
-          if(e.target.tagName!=="INPUT"){ const cb=l.querySelector("input"); cb.checked=!cb.checked; }
-          const id=l.getAttribute("data-id");
-          if(l.querySelector("input").checked) selected.add(id); else selected.delete(id);
-          renderPicker(); renderSide();
-        });
-      });
-    }
-    function renderSide(){
-      const chosen = DEALS.filter(d=>selected.has(d.id));
-      const tbody = document.querySelector("#sideTable tbody");
-      if(!chosen.length){ tbody.innerHTML = `<tr><td class="muted" style="padding:14px">Select one or more deals above.</td></tr>`; return; }
-
-      const rowsDef = [
-        { label:"Ticker", get:d=>esc(d.ticker) },
-        ...TEXT_DIMS.map(x=>({ label:x.label, get:d=>esc(d[x.key]) })),
-        ...NUM_DIMS.map(x=>({ label:x.label, get:d=>x.fmt(Number(d[x.key])) })),
-        { label:"Score", get:d=>`<strong>${d.score}</strong>` },
-        { label:"Summary", get:d=>`<span class="muted">${esc(d.summary||"—")}</span>` },
-        { label:"Source", get:d=> d.agreement_url ? `<a class="link" href="${esc(d.agreement_url)}" target="_blank" rel="noopener">Agreement ↗</a>` : "—" },
-      ];
-      const header = `<tr><th class="side-dim" style="padding:10px 12px;text-align:left">&nbsp;</th>` +
-        chosen.map(d=>`<th style="padding:10px 12px;text-align:left;font-size:12px;font-weight:700">${esc(d.company)}</th>`).join("") + `</tr>`;
-      const body = rowsDef.map(r=>{
-        return `<tr><td class="side-dim">${esc(r.label)}</td>` +
-          chosen.map(d=>`<td>${r.get(d)}</td>`).join("") + `</tr>`;
-      }).join("");
-      document.querySelector("#sideTable").innerHTML = "<thead>"+header+"</thead><tbody>"+body+"</tbody>";
-    }
-
-    /* ---------- HOLES ---------- */
-    function renderHoles(){
-      const el = document.getElementById("holes");
-      const n = DEALS.length;
-      const pct = c => Math.round((c/n)*100);
-      const countBy = key => DEALS.reduce((m,d)=>{ const k=d[key]; m[k]=(m[k]||0)+1; return m; },{});
-
-      const fac = countBy("facility");
-      const sec = countBy("security");
-      const sizes = DEALS.map(d=>Number(d.size_mm));
-      const small = sizes.filter(v=>v<250).length;
-      const mid   = sizes.filter(v=>v>=250 && v<=1000).length;
-      const large = sizes.filter(v=>v>1000).length;
-      const maxLev = Math.max(...DEALS.map(d=>Number(d.leverage_gross)));
-      const topFac = Object.entries(fac).sort((a,b)=>b[1]-a[1])[0];
-
-      const cards = [];
-      cards.push({ warn: topFac[1]/n>=0.4, k:"Facility mix", v: Object.entries(fac).map(([k,c])=>`${esc(k)} ${c} (${pct(c)}%)`).join(" · ") });
-      cards.push({ warn: Math.max(sec.Secured||0, sec.Unsecured||0)/n>=0.6, k:"Security mix", v: Object.entries(sec).map(([k,c])=>`${esc(k)} ${c} (${pct(c)}%)`).join(" · ") });
-      cards.push({ warn: large/n>=0.5, k:"Size distribution", v:`<$250M: ${small} · $250M–$1B: ${mid} · >$1B: ${large}` });
-      if(small===0) cards.push({ warn:true, k:"Gap", v:"No sub-$250M deals — thin on small-cap exposure." });
-      if(!fac["Unitranche"]) cards.push({ warn:true, k:"Gap", v:"No unitranche structures in the book." });
-      cards.push({ warn:false, k:"Leverage range", v:`Gross leverage spans ${Math.min(...DEALS.map(d=>Number(d.leverage_gross))).toFixed(1)}x–${maxLev.toFixed(1)}x across the book.` });
-
-      el.innerHTML = cards.map(c=>`<div class="hole ${c.warn?'warn':''}"><div class="k">${esc(c.k)}</div><div class="v">${c.v}</div></div>`).join("");
-    }
-
-    /* ---------- TABS ---------- */
-    function initTabs(){
-      document.querySelectorAll(".tab").forEach(btn=>{
-        btn.addEventListener("click", ()=>{
-          document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-          document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
-          btn.classList.add("active");
-          const v = document.getElementById(btn.dataset.view);
-          if(v) v.classList.add("active");
-        });
-      });
-    }
-
-    /* ---------- LOAD ---------- */
-    (async function(){
-      const banner = document.getElementById("sampleBanner");
-      initTabs(); // tabs work even before data loads
-      try{
-        const res = await fetch(MANIFEST_URL, { cache:"no-store" });
-        if(!res.ok) throw new Error(`Manifest fetch failed: ${res.status}`);
-        const data = await res.json();
-        DEALS = Array.isArray(data?.deals) ? data.deals : [];
-        if(!DEALS.length){ banner.textContent = "No deals found in manifest."; return; }
-
-        computeRanges();
-        DEALS.forEach(d=> d.score = scoreOf(d));
-        [...DEALS].sort((a,b)=>b.score-a.score).slice(0,3).forEach(d=>selected.add(d.id));
-
-        banner.textContent = (data.meta && data.meta.sample)
-          ? "SAMPLE DATA — placeholder metrics for layout preview. Replace /capmarkets/data/deal_compare.json with pipeline output."
-          : "Live data";
-
-        renderScorecard();
-        renderHeat();
-        renderPicker();
-        renderSide();
-        renderHoles();
-      }catch(e){
-        banner.textContent = "Failed to load deal data: " + e.message;
-      }
-    })();
-  </script>
+  <script src="/capmarkets/deal-compare/deal-compare.js"></script>
   <script src="/capmarkets/includes/orion-chat-loader.js"></script>
 
 </body>
