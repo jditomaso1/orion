@@ -1,8 +1,9 @@
-/* Research: charts, pictures and draft words from the agreements in Orion. */
+/* Research: market terms, the clause library and stories, from the agreements in Orion. */
 (function () {
   "use strict";
   const API = "https://api.private-credit.ai", $ = id => document.getElementById(id);
-  function start(DATA) {
+  function start(ALL) {
+  const DATA = ALL.deals;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
   const STATES = /^(?:an? )?(?:[A-Z][a-z]+ ){1,2}(?:corporation|limited liability company|limited partnership|company)$/;
@@ -183,10 +184,10 @@
   const starter = r => `${r.title}\n\n${r.find}\n\n${r.facts.map(f => `• ${f}`).join("\n")}\n\n${credit(r.n)}`;
   const plainArticle = r => r.article().replace(/<[^>]+>/g, "") + `\n\n${credit(r.n)}`;
   const text = r => (draft === "facts" ? starter(r) : draft === "post" ? `${r.post}\n\n${credit(r.n)}` : r.article ? plainArticle(r) : "");
-  function draw(focus) {
-    now = compute(); drawList(); const { s, r, count } = now, opt = (v, t, on) => `<option value="${v}"${on === v ? " selected" : ""}>${t}</option>`;
+  function drawStory(focus) {
+    if (!$("detail")) $("view").innerHTML = `<div class="grid"><aside class="panel" id="side"><h2 class="sh">Stories</h2><ul id="list"></ul></aside><div id="detail"></div></div>`;
+    now = compute(); drawList(); const { s, r, count } = now;
     $("detail").innerHTML = `<section class="panel"><p class="kick">${s.kind}</p><div class="head2"><h2 id="title" tabindex="-1">${esc(r ? r.title : "Too few deals to say anything fair")}</h2></div>
-      <div class="row filters">${s.only ? `<span class="desc small">Secured loans only</span>` : `<label>Deals <select id="sec">${opt("all", "All", sec)}${opt("secured", "Secured", sec)}${opt("unsecured", "Unsecured", sec)}</select></label>`}<label>Size <select id="size">${opt("all", "Any size", size)}${opt("small", "Under $500 million", size)}${opt("mid", "$500 million to $1 billion", size)}${opt("big", "$1 billion or more", size)}</select></label></div>
       ${r ? `<p class="desc">${esc(r.find)}</p><div id="chart"></div><p class="foot">${esc(s.how)} ${esc(credit(r.n))}</p><div class="row acts"><button class="btn on" id="image">Picture</button><button class="btn" id="csv">Spreadsheet</button><button class="btn" id="src" aria-expanded="${showSources}">${showSources ? "Hide the clauses" : "Clauses behind it"}</button></div>` : `<p class="desc">Only ${many(count, "deal")} match${count === 1 ? "es" : ""}. Orion won’t draw a chart from fewer than ${FEWEST}, because one deal could swing the answer.</p>`}</section>
       ${r && showSources ? `<section class="panel"><h3>Clauses behind this chart</h3><div class="table"><table><thead><tr><th scope="col">Company</th><th scope="col">What it says</th><th scope="col">From the agreement</th></tr></thead><tbody>${r.sources.map(x => `<tr><th scope="row">${esc(x.d.label)}${x.d.link ? `<br><a href="${esc(x.d.link)}" target="_blank" rel="noopener">Agreement</a>` : ""}</th><td>${esc(cut(x.value, 260))}</td><td class="w">${esc(cut(x.clause, 320)) || "No clause saved"}${x.where ? `<br><span class="small">${esc(x.where)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
       ${r ? `<section class="panel"><h3>Words to start from</h3><div class="seg" role="group" aria-label="Kind of draft">${DRAFTS.map(([id, t]) => `<button class="btn ${draft === id ? "on" : ""}" data-draft="${id}" aria-pressed="${draft === id}">${t}</button>`).join("")}</div>${draft === "facts" ? `<p class="desc"><b>${esc(r.find)}</b></p><ul class="facts">${r.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : draft === "post" ? `<p class="draft">${esc(r.post)}</p>` : r.article ? `<p class="draft">${r.article()}</p>` : `<p class="desc">There is one sample article so far, under Lender protections.</p>`}${draft === "article" && !r.article ? "" : `<div class="row acts"><button class="btn" id="copy">Copy text</button></div>`}</section>` : ""}`;
@@ -199,11 +200,11 @@
   function save(name, blob) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  const file = ext => `orion-${pick}.${ext}`;
+  const file = ext => `orion-${now.s.id}.${ext}`;
   /* One picture that stands on its own: headline, chart, how it was counted, and the source. */
   function picture() {
     const { s, r } = now, W = 1000, pad = 50, inner = W - pad * 2, g = r.draw(inner / 1.15), wrap = (t, n) => { const out = [""]; t.split(" ").forEach(w => { if ((out[out.length - 1] + " " + w).length > n) out.push(w); else out[out.length - 1] = (out[out.length - 1] + " " + w).trim(); }); return out; };
-    const head = wrap(r.title, 46), sub = wrap(r.find, 100), only = filterText(s), foot = wrap(`${only ? `Covers ${only}. ` : ""}${credit(r.n)} Not a sample of the whole market.`, 118), y0 = 76 + head.length * 42, y1 = y0 + sub.length * 24 + 16, H = Math.ceil(y1 + g.h * 1.15 + 34 + foot.length * 20 + 26);
+    const head = wrap(r.title, 46), sub = wrap(r.find, 100), only = page === "stories" ? filterText(s) : filterNow(), foot = wrap(`${only ? `Covers ${only}. ` : ""}${credit(r.n)} Not a sample of the whole market.`, 118), y0 = 76 + head.length * 42, y1 = y0 + sub.length * 24 + 16, H = Math.ceil(y1 + g.h * 1.15 + 34 + foot.length * 20 + 26);
     const out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Poppins, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${svgText(pad, 46, s.kind, { s: 16, c: SOFT })}${head.map((t, i) => svgText(pad, 86 + i * 42, t, { s: 32, w: 600, c: INK })).join("")}${sub.map((t, i) => svgText(pad, y0 + 8 + i * 24, t, { s: 16.5, c: "#37475a" })).join("")}<g transform="translate(${pad} ${y1}) scale(1.15)">${g.s}</g>${foot.map((t, i) => svgText(pad, H - 26 - (foot.length - 1 - i) * 20, t, { s: 14 })).join("")}</svg>`;
     return new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2; const x = c.getContext("2d"); x.scale(2, 2); x.drawImage(im, 0, 0, W, H); try { ok(c.toDataURL("image/png")); } catch (e) { no(e); } }; im.onerror = no; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(out); });
   }
@@ -212,26 +213,150 @@
     const box = document.createElement("dialog"); box.setAttribute("aria-label", "Picture ready to share"); box.innerHTML = `<h3>Picture ready to share</h3><img alt="${esc(now.r.title)}" src="${url}"><div class="row"><button class="btn on" data-save>Download</button><button class="btn" data-close>Close</button></div>`; document.body.append(box); box.showModal(); box.addEventListener("close", () => { box.remove(); const b = $("image"); if (b) b.focus(); });
     box.onclick = e => { if (e.target.closest("[data-close]") || e.target === box) box.close(); if (e.target.closest("[data-save]")) save(file("png"), new Blob([Uint8Array.from(atob(url.split(",")[1]), c => c.charCodeAt(0))], { type: "image/png" })); };
   }
-  async function copy(b) { const t = text(now.r); let ok = true; try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement("textarea"); a.value = t; a.className = "sr"; document.body.append(a); a.select(); ok = document.execCommand("copy"); a.remove(); } b.textContent = ok ? "Copied" : "Could not copy"; say(b.textContent); setTimeout(() => { b.textContent = "Copy text"; }, 1800); b.focus(); }
+  async function copyText(b, t, label) { let ok = true; try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement("textarea"); a.value = t; a.className = "sr"; document.body.append(a); a.select(); ok = document.execCommand("copy"); a.remove(); } b.textContent = ok ? "Copied" : "Could not copy"; say(b.textContent); setTimeout(() => { b.textContent = label; }, 1800); b.focus(); }
+  const copy = b => copyText(b, text(now.r), "Copy text");
   document.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.story) { pick = b.dataset.story; showSources = false; draft = "facts"; return draw(true); }
-    if (b.dataset.draft) { draft = b.dataset.draft; const y = scrollY; draw(); scrollTo(0, y); return document.querySelector(`[data-draft="${draft}"]`).focus({ preventScroll: true }); }
-    if (b.id === "src") { showSources = !showSources; const y = scrollY; draw(); scrollTo(0, y); return $("src").focus({ preventScroll: true }); }
+    if (b.dataset.story) { pick = b.dataset.story; showSources = false; draft = "facts"; return drawStory(true); }
+    if (extra(b)) return;
+    if (b.dataset.draft) { draft = b.dataset.draft; const y = scrollY; render(); scrollTo(0, y); return document.querySelector(`[data-draft="${draft}"]`).focus({ preventScroll: true }); }
+    if (b.id === "src") { showSources = !showSources; const y = scrollY; render(); scrollTo(0, y); return $("src").focus({ preventScroll: true }); }
     if (b.id === "csv") return save(file("csv"), new Blob(["\ufeff" + now.r.csv.concat([[], [credit(now.r.n)]]).map(l => l.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n")], { type: "text/csv" }));
     if (b.id === "image") return showPicture(); if (b.id === "copy") return copy(b);
   });
-  document.addEventListener("change", e => { if (e.target.id === "sec") sec = e.target.value; else if (e.target.id === "size") size = e.target.value; else return; const id = e.target.id; draw(); $(id).focus({ preventScroll: true }); });
-  document.addEventListener("pointermove", e => { const t = e.target.closest && e.target.closest("[data-tip]"), box = $("chart"); let tip = $("tip"); if (!t || !box) { if (tip) tip.remove(); return; } if (!tip) { tip = document.createElement("div"); tip.id = "tip"; box.append(tip); } tip.textContent = t.dataset.tip; const r = box.getBoundingClientRect(); tip.style.left = `${Math.max(0, Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth))}px`; tip.style.top = `${e.clientY - r.top + 16}px`; });
-  draw(); if (document.fonts) document.fonts.ready.then(paint);
+  document.addEventListener("pointermove", e => { const t = e.target.closest && e.target.closest("[data-tip]"), box = t && t.closest("#chart, .mini-chart"); let tip = $("tip"); if (!t || !box) { if (tip) tip.remove(); return; } if (!tip) { tip = document.createElement("div"); tip.id = "tip"; } if (tip.parentNode !== box) box.append(tip); tip.textContent = t.dataset.tip; const r = box.getBoundingClientRect(); tip.style.left = `${Math.max(0, Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth))}px`; tip.style.top = `${e.clientY - r.top + 16}px`; });
+  /* ================= Market terms ================= */
+  const byId = new Map(deals.map(d => [d.id, d])), days = n => `${Math.round(n)} days`, years = n => (n < 1 ? `${Math.round(n * 12)} months` : `${trim(n)} ${n === 1 ? "year" : "years"}`), pct0 = n => (n >= 10 ? `${Math.round(n)}%` : `${trim(Math.round(n * 10) / 10)}%`);
+  ALL.terms.margin = {}; deals.forEach(d => { if (d.margin) { const r = rec(d, "benchmark_margin").find(x => x.value === d.margin.n) || rec(d, "benchmark_margin")[0] || {}; ALL.terms.margin[d.id] = [d.margin.n, r.clause || "", r.section || "", r.page]; } });
+  const MARKET = [
+    ["Price", [["margin", "Margin over the benchmark", pct, "What the borrower pays on top of SOFR or its equivalent. Where it moves with a rating or a ratio, this is the opening or main figure."], ["fee", "Fee on undrawn money", pct, "Paid on the part of the loan not yet borrowed."], ["default", "Extra interest in default", pct, "Added to the rate after a default."]]],
+    ["Life of the loan", [["tenor", "Length", years, "From signing to final maturity. Uses the longest loan in the deal."], ["amort", "Repaid each year", pct, "Share of the original term loan repaid each year. Zero means it is all due at the end."]]],
+    ["Financial covenants", [["leverage", "Highest leverage allowed", times, "Debt divided by yearly earnings. Leaves out tests that cover only secured debt."], ["interest", "Lowest interest coverage", times, "Yearly earnings divided by interest."], ["fixed", "Lowest fixed charge coverage", times, "Yearly earnings divided by interest and other fixed costs."], ["capital", "Highest debt to capital or assets", n => pct(n * 100), "Used mostly by utilities, property companies and insurers."], ["addback", "Cap on EBITDA add-backs", pct, "The most a borrower may add back to its earnings, as a share of EBITDA."]]],
+    ["Room to move, as a share of the deal", [["incremental", "Can be added to this loan", pct0, "The fixed dollar amount only. Many deals also allow more if a ratio is met."], ["debt", "Other debt for any purpose", pct0, "The general debt basket, fixed dollar amount only. It often grows with earnings."], ["lien", "Debt with liens for any purpose", pct0, "The general lien basket, fixed dollar amount only."], ["cross", "Cross-default trigger", pct0, "How large other debt must be before a default there counts here."], ["judgment", "Unpaid court judgment trigger", pct0, "How large an unpaid judgment must be to cause a default."]]],
+    ["Reporting", [["annual", "Yearly accounts due", days, "Days after the year ends."], ["quarter", "Quarterly accounts due", days, "Days after the quarter ends."]]]
+  ];
+  const HAVE = [["serta", "Serta blocker", "Other debt can’t be ranked ahead without the affected lenders’ consent."], ["j_crew", "J.Crew blocker", "Key assets can’t be moved out of lenders’ reach."], ["chewy", "Chewy blocker", "A guarantor isn’t released just because a small stake is sold."], ["mfn", "MFN on added loans", "If later loans pay more, this one catches up."], ["unres", "Unrestricted subsidiaries allowed", "The borrower can move companies outside the loan’s rules."], ["inc", "Can add to the loan later", "The agreement sets out how to make the loan bigger."], ["step", "Leverage step-up after an acquisition", "Extra room for a few quarters after a large purchase."], ["cure", "Equity cure", "Owners can put in cash to fix a covenant breach."], ["sweep", "Asset sale sweep", "Cash from asset sales must repay the loan."], ["ecf", "Excess cash flow sweep", "A share of spare cash must repay the loan."], ["floor0", "Rate floor above zero", "The benchmark can’t fall below a set level."]];
+  const TERM = new Map([...MARKET.flatMap(g => g[1].map(t => [t[0], { id: t[0], name: t[1], show: t[2], what: t[3] }])), ...HAVE.map(t => [t[0], { id: t[0], name: t[1], what: t[2], yes: 1 }])]);
+  let page = "terms", term = "", mark = "", clause = "j_crew_blocker", chosenDeals = null, words = "";
+  const pool = () => deals.filter(d => (sec === "all" || d.sec === (sec === "secured")) && SIZES[size](d));
+  const valuesOf = (id, set) => set.map(d => { const v = ALL.terms[id][d.id]; return v && { d, n: v[0], clause: v[1], where: [v[2], v[3] && `page ${v[3]}`].filter(Boolean).join(", ") }; }).filter(Boolean).sort((a, b) => a.n - b.n || a.d.label.localeCompare(b.d.label));
+  const at = (xs, q) => { const i = (xs.length - 1) * q, k = Math.floor(i); return xs[k] + (xs[Math.min(k + 1, xs.length - 1)] - xs[k]) * (i - k); };
+  function stats(id, set) { const v = valuesOf(id, set), n = v.map(x => x.n); return v.length < FEWEST ? { v, few: 1 } : { v, lo: n[0], hi: n[n.length - 1], q1: at(n, 0.25), mid: at(n, 0.5), q3: at(n, 0.75) }; }
+  function strip(t, s) {
+    const m = s.v.find(x => x.d.id === mark), span = s.hi - s.lo || 1, x = n => (s.hi === s.lo ? 50 : 100 * (n - s.lo) / span);
+    return `<span class="strip" role="img" aria-label="${esc(`From ${t.show(s.lo)} to ${t.show(s.hi)}, typical ${t.show(s.mid)}, half of deals between ${t.show(s.q1)} and ${t.show(s.q3)}`)}"><i class="rail"></i><i class="band" style="left:${x(s.q1)}%;width:${Math.max(1.5, x(s.q3) - x(s.q1))}%"></i>${s.v.map(q => `<i class="dot" style="left:${x(q.n)}%"></i>`).join("")}<i class="mid" style="left:${x(s.mid)}%"></i>${m ? `<i class="me" style="left:${x(m.n)}%"></i>` : ""}</span>`;
+  }
+  const middling = (t, s) => (s.q1 === s.q3 ? `Half or more are at ${t.show(s.mid)}` : `Middle half: ${t.show(s.q1)} to ${t.show(s.q3)}`);
+  function drawTerms() {
+    if (look === "charts") return drawCards();
+    const set = pool(), me = byId.get(mark), head = `<div class="mrow mhead"><span>Term</span><span>Range of deals</span><span>Low</span><span>Typical</span><span>High</span><span>${me ? esc(cut(me.label, 16)) : "Deals"}</span></div>`;
+    const row = id => { const t = TERM.get(id), s = stats(id, set), m = s.v.find(x => x.d.id === mark), on = term === id; return `<button class="mrow${on ? " on" : ""}" data-term="${id}" aria-expanded="${on}"><b>${esc(t.name)}</b>${s.few ? `<span class="fewer">Too few deals (${s.v.length})</span>` : `${strip(t, s)}<span class="n">${t.show(s.lo)}</span><span class="n typ">${t.show(s.mid)}</span><span class="n">${t.show(s.hi)}</span>`}<span class="n ${me ? "mine" : "soft"}">${me ? (m ? t.show(m.n) : "–") : s.v.length}</span></button>${on ? `<div id="open"></div>` : ""}`; };
+    const yes = h => { const v = valuesOf(h[0], set), y = v.filter(x => x.n).length, p = v.length ? 100 * y / v.length : 0, m = v.find(x => x.d.id === mark), on = term === h[0]; return `<button class="mrow yrow${on ? " on" : ""}" data-term="${h[0]}" aria-expanded="${on}"><b>${esc(h[1])}</b>${v.length < FEWEST ? `<span class="fewer">Too few deals (${v.length})</span>` : `<span class="share"><i style="width:${p}%"></i></span><span class="n typ">${Math.round(p)}%</span><span class="n">${y} of ${v.length}</span>`}<span class="n ${me ? "mine" : "soft"}">${me ? (m ? (m.n ? "Yes" : "No") : "–") : ""}</span></button>${on ? `<div id="open"></div>` : ""}`; };
+    $("view").innerHTML = `<section class="panel"><div class="head2"><div><h2 id="title" tabindex="-1">What is normal in a credit agreement?</h2><p class="desc">${many(set.length, "deal")} in this view${me ? `. The orange mark is ${esc(me.label)}${set.includes(me) ? "" : ", which these filters leave out"}` : ""}. Press any row to see its chart and wording.</p></div><div class="row">${toggle1()}<button class="btn" id="allterms">Spreadsheet</button></div></div>
+      <div class="key"><span><i class="k1"></i>Each deal</span><span><i class="k2"></i>Middle half of deals</span><span><i class="k3"></i>Typical deal</span></div>
+      <div class="market">${MARKET.map(([g, ts]) => `<h3>${g}</h3>${head}${ts.map(t => row(t[0])).join("")}`).join("")}<h3>Does the agreement have it?</h3><div class="mrow yrow mhead"><span>Feature</span><span>Share of deals</span><span></span><span>Deals</span><span>${me ? esc(cut(me.label, 16)) : ""}</span></div>${HAVE.map(yes).join("")}</div></section>`;
+    now = null; if (term) openTerm(set);
+  }
+  function report(id, set) {
+    const t = TERM.get(id), v = valuesOf(id, set); if (v.length < FEWEST) return { t, v, r: null };
+    const s = stats(id, set), m = v.find(x => x.d.id === mark), A = v.filter(x => x.d.sec), B = v.filter(x => !x.d.sec), first = v[0], last = v[v.length - 1]; let r;
+    if (t.yes) {
+      const groups = [["Secured", A, ORANGE], ["Unsecured", B, BLUE]].filter(g => g[1].length), y = v.filter(x => x.n);
+      r = { n: v.length, title: `${t.name}: ${y.length} of ${v.length} deals`, find: `${t.what} ${groups.map(g => `${g[0]}: ${g[1].filter(x => x.n).length} of ${g[1].length}`).join(". ")}.`, csv: [["Company", "Security", t.name], ...v.map(x => [x.d.name, x.d.sec ? "Secured" : "Unsecured", x.n ? "Yes" : "No"])],
+        draw(W, mini) { const L = mini ? 90 : 92, w = W - L - (mini ? 62 : 110); return { h: groups.length * 44 + 6, s: groups.map((g, i) => { const k = g[1].filter(x => x.n).length, y0 = 8 + i * 44; return svgText(L - 12, y0 + 18, g[0], { a: "end", c: INK, s: 13 }) + `<rect x="${L}" y="${y0}" width="${w}" height="26" rx="5" fill="${PALE}"/>${k ? `<rect x="${L}" y="${y0}" width="${w * k / g[1].length}" height="26" rx="5" fill="${g[2]}" ${tipAttr(`${g[0]}: ${k} of ${g[1].length}`)}/>` : ""}` + svgText(L + w + 10, y0 + 18, mini ? `${k} of ${g[1].length}` : `${k} of ${g[1].length} (${Math.round(100 * k / g[1].length)}%)`, { c: INK, w: 600, s: 13 }); }).join("") }; } };
+    } else {
+      const tie = (word1, n) => { const k = v.filter(x => x.n === n); return `${word1}: ${t.show(n)} (${k.length === 1 ? k[0].d.label : `${k.length} deals`}).`; }, rank = m && v.filter(x => x.n < m.n).length, same = m && v.filter(x => x.n === m.n).length - 1;
+      r = { n: v.length, title: `${t.name}: typically ${t.show(s.mid)}`, find: `${middling(t, s)}. ${tie("Lowest", first.n)} ${tie("Highest", last.n)}${m ? ` ${m.d.label} is at ${t.show(m.n)}: higher than ${rank} and lower than ${v.length - rank - same - 1} of the other ${v.length - 1}.` : ""}`, csv: [["Company", "Security", t.name], ...v.map(x => [x.d.name, x.d.sec ? "Secured" : "Unsecured", t.show(x.n)])],
+        draw(W, mini) { const R = mini ? 4.5 : W < 520 ? 5 : 6.5, top = mini ? 26 : 44, pad = 26, span = s.hi - s.lo || 1, x = n => (s.hi === s.lo ? W / 2 : pad + (W - pad * 2) * (n - s.lo) / span), all = v.map(q => ({ ...q, t: t.show(q.n) })); const used = [], pos = all.map(q => { const cx = x(q.n); let k = 0; while (used.some(u => Math.abs(u[0] - cx) < 2 * R + 1 && u[1] === k)) k++; used.push([cx, k]); return { q, cx, k }; }), high = Math.max(...pos.map(p => p.k)), step = Math.min(2 * R + 2, (mini ? 84 : 230) / (high + 1)), base = (mini ? Math.max(118, top + high * step + R) : top + high * step + R), mx = x(s.mid), end = mx > W - 110;
+          const ticks = s.hi === s.lo ? [[s.lo, "middle"]] : [[s.lo, "start"], [(s.lo + s.hi) / 2, "middle"], [s.hi, "end"]];
+          return { h: base + 34, s: (mini ? "" : legend([[ORANGE, "Secured"], [BLUE, "Unsecured"]], 0, 12)) + `<line x1="${pad - 8}" x2="${W - pad + 8}" y1="${base + R + 3}" y2="${base + R + 3}" stroke="${GRID}"/>` + ticks.map(([n, a]) => svgText(a === "start" ? pad - 8 : a === "end" ? W - pad + 8 : x(n), base + 27, t.show(t.show === times || t.show === pct ? +n.toFixed(2) : t.show === days ? Math.round(n) : t.show === years ? +n.toFixed(1) : n), { a })).join("") + `<line x1="${mx}" x2="${mx}" y1="${top - 20}" y2="${base + R + 3}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>` + svgText(mx + (end ? -6 : 6), top - 12, `Typical ${t.show(s.mid)}`, { c: INK, w: 600, a: end ? "end" : "start" }) + pos.map(p => `<circle cx="${p.cx.toFixed(1)}" cy="${(base - p.k * step).toFixed(1)}" r="${R}" fill="${p.q.d.sec ? ORANGE : BLUE}" stroke="${p.q.d.id === mark ? INK : "#fff"}" stroke-width="${p.q.d.id === mark ? 3 : 1.5}" ${tipAttr(`${p.q.d.label}: ${p.q.t}`)}/>`).join("") }; } };
+    }
+    return { t, v, s, m, r };
+  }
+  /* A small column chart. One column for each figure when there are few, otherwise even steps from low to high. */
+  function columns(t, v, s, m, W) {
+    const each = [...new Set(v.map(x => x.n))], few = each.length <= 7, count = few ? each.length : 8, step = (s.hi - s.lo) / count, whereIs = n => (few ? each.indexOf(n) : Math.min(count - 1, Math.floor((n - s.lo) / step + 1e-9)));
+    const cols = Array.from({ length: count }, (_, i) => { const of = v.filter(x => whereIs(x.n) === i); return { of, a: of.filter(x => x.d.sec).length, b: of.filter(x => !x.d.sec).length, name: few ? t.show(each[i]) : `${t.show(s.lo + i * step)} to ${t.show(s.lo + (i + 1) * step)}` }; });
+    const max = Math.max(...cols.map(c => c.of.length)), gap = 5, w = Math.min(64, (W - gap * (count - 1)) / count), left = (W - w * count - gap * (count - 1)) / 2, top = 34, H = 104, y = n => (H - top) * n / max + 0, mid = few && each.includes(s.mid) ? each.indexOf(s.mid) : null, mine = m ? whereIs(m.n) : -1;
+    const at1 = i => left + i * (w + gap), parts = cols.map((c, i) => { const x = at1(i), hb = y(c.b), ha = y(c.a), both = c.a && c.b ? 2 : 0; if (!c.of.length) return `<line x1="${x}" x2="${x + w}" y1="${H}" y2="${H}" stroke="${GRID}" stroke-width="2"/>`;
+      return `<g ${tipAttr(`${c.name}: ${cut(list(c.of.map(q => q.d.label)), 150)}`)}>${c.b ? `<rect x="${x}" y="${H - hb}" width="${w}" height="${Math.max(2, hb)}" rx="3" fill="${BLUE}"/>` : ""}${c.a ? `<rect x="${x}" y="${H - hb - ha}" width="${w}" height="${Math.max(2, ha - both)}" rx="3" fill="${ORANGE}"/>` : ""}${svgText(x + w / 2, H - hb - ha - 5, String(c.of.length), { a: "middle", c: INK, w: 600, s: 11.5 })}</g>${i === mine ? `<path d="M${x + w / 2 - 6} ${H - hb - ha - 26}h12l-6 8z" fill="${INK}"/>` : ""}`; }).join("");
+    const labels = few ? cols.map((c, i) => svgText(at1(i) + w / 2, H + 18, w < 44 ? c.name.replace(" years", "y").replace(" year", "y").replace(" months", "m").replace(" days", "d") : c.name, { a: "middle", c: i === mid ? INK : SOFT, w: i === mid ? 600 : 400, s: 11.5 })).join("") : svgText(left, H + 18, t.show(s.lo), { s: 11.5 }) + svgText(left + (W - left * 2) / 2, H + 18, t.show((s.lo + s.hi) / 2), { s: 11.5, a: "middle" }) + svgText(W - left, H + 18, t.show(s.hi), { s: 11.5, a: "end" });
+    return { h: H + 24, s: parts + labels };
+  }
+  let look = "charts";
+  const SECTIONS = () => [...MARKET.map(([g, ts]) => [g, ts.map(t => t[0])]), ["Does the agreement have it?", HAVE.map(h => h[0])]];
+  function card(id, set) {
+    const { t, v, s, m, r } = report(id, set), on = term === id; if (!r) return `<article class="tcard"><h4>${esc(t.name)}</h4><p class="desc small">Too few deals to draw (${v.length}).</p></article>`;
+    const y = t.yes ? v.filter(x => x.n).length : 0;
+    return `<article class="tcard${on ? " on" : ""}"><h4>${esc(t.name)}</h4><p class="big">${t.yes ? `${Math.round(100 * y / v.length)}%` : t.show(s.mid)}<span>${t.yes ? `${y} of ${v.length} deals have it` : `typical of ${v.length} deals`}</span></p><div class="mini-chart" data-chart="${id}"></div>${me1(t, m)}<p class="desc small">${esc(t.what)}</p><button class="btn" data-term="${id}" aria-expanded="${on}">${on ? "Close" : "See every deal and its wording"}</button></article>${on ? `<div id="open"></div>` : ""}`;
+  }
+  const me1 = (t, m) => (mark ? `<p class="mineline">${esc(byId.get(mark).label)}: ${m ? (t.yes ? (m.n ? "Yes" : "No") : t.show(m.n)) : "not in this chart"}</p>` : "");
+  function drawCards() {
+    const set = pool(), me = byId.get(mark);
+    $("view").innerHTML = `<section class="panel lead"><div class="head2"><div><h2 id="title" tabindex="-1">What is normal in a credit agreement?</h2><p class="desc">${many(set.length, "deal")} in this view. Taller columns mean more deals.${me ? ` The dark arrow marks ${esc(me.label)}.` : ""}</p></div><div class="row">${toggle1()}<button class="btn" id="allterms">Spreadsheet</button></div></div><div class="key"><span><i class="k4"></i>Secured</span><span><i class="k5"></i>Unsecured</span></div><div class="jump">${SECTIONS().map((x, i) => `<button class="pill" data-jump="${i}">${x[0].replace(", as a share of the deal", "")}</button>`).join("")}</div></section>
+      ${SECTIONS().map(([g, ids], i) => `<h3 class="sec" id="sec${i}" tabindex="-1">${g}</h3><div class="tcards">${ids.map(id => card(id, set)).join("")}</div>`).join("")}`;
+    now = null; if (term) openTerm(set); paintCards();
+  }
+  const toggle1 = () => `<div class="seg1" role="group" aria-label="How to show it"><button data-look="charts" class="${look === "charts" ? "on" : ""}" aria-pressed="${look === "charts"}">Charts</button><button data-look="table" class="${look === "table" ? "on" : ""}" aria-pressed="${look === "table"}">Table</button></div>`;
+  function paintCards() { const set = pool(); document.querySelectorAll("[data-chart]").forEach(b => { const { t, v, s, m, r } = report(b.dataset.chart, set); if (!r) return; const W = Math.max(240, Math.round(b.clientWidth)), g = t.yes ? r.draw(W, true) : columns(t, v, s, m, W); b.innerHTML = `<svg viewBox="0 0 ${W} ${Math.ceil(g.h)}" font-family="Poppins, Arial, sans-serif" role="img" aria-label="${esc(r.title)}. ${esc(r.find)}">${g.s}</svg>`; }); }
+  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; paintCards(); } });
+  function openTerm(set) {
+    const box = $("open"); if (!box) return; const { t, v, r } = report(term, set); if (!r) { box.innerHTML = `<div class="inside"><p class="desc">Only ${many(v.length, "deal")} in this view. Orion won’t draw a chart from fewer than ${FEWEST}.</p></div>`; return; }
+    now = { s: { id: term, kind: "Market terms" }, r };
+    const rows = [...v].reverse();
+    box.innerHTML = `<div class="inside"><p class="desc">${esc(t.what)}</p><p class="desc"><b>${esc(t.yes ? r.find.slice(t.what.length + 1) : r.find)}</b></p><div id="chart"></div><p class="foot">${esc(credit(r.n))}</p><div class="row acts"><button class="btn on" id="image">Picture</button><button class="btn" id="csv">Spreadsheet</button></div>
+      <div class="table tall" tabindex="0" role="region" aria-label="Every deal"><table><thead><tr><th scope="col">Company</th><th scope="col">${t.yes ? "Has it" : "Figure"}</th><th scope="col">From the agreement</th></tr></thead><tbody>${rows.map(x => `<tr${x.d.id === mark ? ' class="mineRow"' : ""}><th scope="row">${esc(x.d.label)}<div class="small">${x.d.sec ? "Secured" : "Unsecured"}</div></th><td class="num">${t.yes ? (x.n ? "Yes" : "No") : t.show(x.n)}</td><td class="w">${x.clause ? esc(x.clause) : t.yes && !x.n ? "Not in the agreement" : "No clause saved"}${x.where ? `<br><span class="small">${esc(x.where)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div></div>`;
+    paint();
+  }
+
+  /* ================= Clause library ================= */
+  const LIB = ALL.lib, GROUPS = [...new Set(LIB.map(c => c.group))], lib = () => LIB.find(c => c.id === clause);
+  function marked(text, re) { let out = "", from = 0; for (const m of text.matchAll(re)) { if (!m[0]) continue; out += esc(text.slice(from, m.index)) + `<mark>${esc(m[0])}</mark>`; from = m.index + m[0].length; } return out + esc(text.slice(from)); }
+  function rowsNow(c) { const set = new Set(pool().map(d => d.id)), w = words.toLowerCase(); return c.rows.filter(r => set.has(r[0]) && (!w || r[1].some(x => x[0].toLowerCase().includes(w)) || byId.get(r[0]).name.toLowerCase().includes(w))).sort((a, b) => byId.get(a[0]).label.localeCompare(byId.get(b[0]).label)); }
+  function starters(rows) { const mine = rows.find(r => r[0] === mark), rest = rows.filter(r => r !== mine).sort((a, b) => Math.abs(a[1][0][0].length - 480) - Math.abs(b[1][0][0].length - 480)); return [mine, ...rest].filter(Boolean).slice(0, 2).map(r => r[0]); }
+  function drawLibrary() {
+    const c = lib(), rows = rowsNow(c), ids = new Set(rows.map(r => r[0])), total = pool().length; if (!chosenDeals) chosenDeals = starters(rows); let show = chosenDeals.filter(id => ids.has(id)); if (!show.length) show = starters(rows);
+    const esc4 = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp(words ? esc4(words) : c.hi, "gi"), others = pool().filter(d => !c.rows.some(r => r[0] === d.id)); now = null;
+    $("view").innerHTML = `<div class="grid"><aside class="panel" id="side"><h2 class="sh">Clauses</h2><div id="clauses">${GROUPS.map(g => `<h3>${g}</h3>${LIB.filter(x => x.group === g).map(x => `<button data-lib="${x.id}" class="${x.id === clause ? "on" : ""}" aria-current="${x.id === clause}"><b>${esc(x.name)}</b><span>${x.rows.filter(r => pool().some(d => d.id === r[0])).length}</span></button>`).join("")}`).join("")}</div></aside>
+      <div id="detail2"><section class="panel"><div class="head2"><div><p class="kick">${c.group}</p><h2 id="title" tabindex="-1">${esc(c.name)}</h2></div><button class="btn" id="libcsv">Spreadsheet</button></div><p class="desc">${esc(c.what)}</p>
+        <div class="databar2"><p class="desc"><b>${words ? `${many(rows.length, "agreement")} match${rows.length === 1 ? "es" : ""}` : `${rows.length} of ${total} agreements have wording for this`}.</b> Pick up to four to compare.</p><input id="hunt" type="search" placeholder="Search the wording" aria-label="Search the wording" value="${esc(words)}"></div>
+        <div class="chips2">${rows.map(r => `<button class="pill ${show.includes(r[0]) ? "on" : ""}" data-deal="${r[0]}" aria-pressed="${show.includes(r[0])}">${esc(byId.get(r[0]).label)}</button>`).join("") || `<p class="desc">No wording matches.</p>`}</div></section>
+      <div class="cards2 c${show.length}">${show.map(id => { const d = byId.get(id), r = rows.find(x => x[0] === id); return `<article class="panel clause"><div class="chead"><div><h3>${esc(d.label)}</h3><p class="small">${esc([sizeText2(d), d.sec ? "secured" : "unsecured"].filter(Boolean).join(" · "))}</p></div><button class="mini" data-off="${id}" aria-label="Take ${esc(d.label)} off">Remove</button></div>${r[1].map(x => `<div class="wording"><p>${marked(x[0], re)}</p><span class="small">${esc([x[1], x[2] && `page ${x[2]}`].filter(Boolean).join(", "))}</span></div>`).join("")}<div class="row"><button class="btn" data-take="${id}">Copy wording</button>${d.link ? `<a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener">Agreement</a>` : ""}</div></article>`; }).join("")}</div>
+      ${others.length ? `<section class="panel"><h3>No wording saved for</h3><p class="desc">${esc(list(others.map(d => d.label)))}.</p></section>` : ""}</div></div>`;
+  }
+  const sizeText2 = d => (d.size ? money(d.size.n, d.size.c) : "");
+
+  /* ================= the page ================= */
+  const filterNow = () => [sec !== "all" ? `${sec} loans` : "", size === "small" ? "under $500 million" : size === "mid" ? "$500 million to $1 billion" : size === "big" ? "$1 billion or more" : ""].filter(Boolean).join(", ");
+  function render() { document.querySelectorAll("[data-page]").forEach(b => { b.classList.toggle("on", b.dataset.page === page); b.setAttribute("aria-selected", b.dataset.page === page); b.tabIndex = b.dataset.page === page ? 0 : -1; }); $("view").setAttribute("aria-labelledby", `tab-${page}`); $("markbox").hidden = page === "stories"; page === "terms" ? drawTerms() : page === "library" ? drawLibrary() : drawStory(); }
+  const keep = f => { const y = scrollY; f(); render(); scrollTo(0, y); };
+  function extra(b) {
+    if (b.dataset.page) { page = b.dataset.page; $("view").innerHTML = ""; render(); b.focus({ preventScroll: true }); return true; }
+    if (b.dataset.term) { const id = b.dataset.term; keep(() => { term = term === id ? "" : id; }); const again = document.querySelector(`[data-term="${id}"]`); again.focus({ preventScroll: true }); const top = again.getBoundingClientRect().top; if (top < 0) scrollBy(0, top - 12); return true; }
+    if (b.dataset.look) { look = b.dataset.look; term = ""; keep(() => {}); document.querySelector(`[data-look="${look}"]`).focus({ preventScroll: true }); return true; }
+    if (b.dataset.jump) { const h = $(`sec${b.dataset.jump}`); h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); return true; }
+    if (b.dataset.lib) { clause = b.dataset.lib; chosenDeals = null; words = ""; const l = $("clauses").scrollTop; render(); $("clauses").scrollTop = l; $("title").focus({ preventScroll: true }); if (innerWidth <= 1000) $("detail2").scrollIntoView({ block: "start" }); else if ($("detail2").getBoundingClientRect().top < 0) $("view").scrollIntoView({ block: "start" }); return true; }
+    if (b.dataset.deal || b.dataset.off) { const id = b.dataset.deal || b.dataset.off, l = $("clauses").scrollTop, showing = [...document.querySelectorAll(".pill.on")].map(x => x.dataset.deal); if (showing.includes(id)) { if (showing.length === 1) { say("Keep at least one"); return true; } chosenDeals = showing.filter(x => x !== id); } else chosenDeals = [...showing, id].slice(-4); keep(() => {}); $("clauses").scrollTop = l; const again = document.querySelector(`[data-deal="${id}"]`); if (again) again.focus({ preventScroll: true }); return true; }
+    if (b.dataset.take) { const r = lib().rows.find(x => x[0] === b.dataset.take), d = byId.get(r[0]); copyText(b, `${d.name}, ${lib().name}\n\n${r[1].map(x => `“${x[0]}”\n${[x[1], x[2] && `page ${x[2]}`].filter(Boolean).join(", ")}`).join("\n\n")}`, "Copy wording"); return true; }
+    if (b.id === "libcsv") { saveCsv(`orion-${clause}.csv`, [["Company", "Section", "Page", lib().name], ...rowsNow(lib()).flatMap(r => r[1].map(x => [byId.get(r[0]).name, x[1], x[2], x[0]]))]); return true; }
+    if (b.id === "allterms") { const set = pool(); saveCsv("orion-market-terms.csv", [["Group", "Term", "Low", "Middle half from", "Typical", "Middle half to", "High", "Deals"], ...MARKET.flatMap(([g, ts]) => ts.map(t => { const s = stats(t[0], set), f = TERM.get(t[0]).show; return s.few ? [g, t[1], "Too few deals", "", "", "", "", s.v.length] : [g, t[1], f(s.lo), f(s.q1), f(s.mid), f(s.q3), f(s.hi), s.v.length]; })), ...HAVE.map(h => { const v = valuesOf(h[0], set), y = v.filter(x => x.n).length; return ["Has it", h[1], "", "", v.length < FEWEST ? "Too few deals" : `${Math.round(100 * y / v.length)}%`, "", "", v.length]; })]); return true; }
+    return false;
+  }
+  const saveCsv = (name, rows) => save(name, new Blob(["\ufeff" + rows.concat([[], [`${filterNow() ? `Covers ${filterNow()}. ` : ""}${credit(pool().length)}`]]).map(l => l.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n")], { type: "text/csv" }));
+  document.addEventListener("change", e => { const id = e.target.id; if (id === "sec") sec = e.target.value; else if (id === "size") size = e.target.value; else if (id === "mark") { mark = e.target.value; chosenDeals = null; } else return; keep(() => {}); });
+  document.addEventListener("input", e => { if (e.target.id !== "hunt") return; words = e.target.value.trim(); const typed = e.target.value, p = e.target.selectionStart, l = $("clauses").scrollTop; keep(() => {}); const h = $("hunt"); h.value = typed; h.focus({ preventScroll: true }); h.setSelectionRange(p, p); $("clauses").scrollTop = l; });
+  $("tabs").addEventListener("keydown", e => { if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return; const t = [...document.querySelectorAll("[data-page]")], i = t.findIndex(x => x.dataset.page === page); t[(i + (e.key === "ArrowRight" ? 1 : t.length - 1)) % t.length].click(); });
+  $("mark").innerHTML = `<option value="">No one</option>` + deals.map(d => `<option value="${d.id}">${esc(d.label)}</option>`).join("");
+  render(); if (document.fonts) document.fonts.ready.then(() => { paint(); if (page === "terms") paintCards(); });
+
   }
   async function load() {
-    $("detail").innerHTML = `<section class="panel"><p class="desc" role="status">Loading the stories…</p></section>`;
+    $("view").innerHTML = `<section class="panel"><p class="desc" role="status">Loading the research…</p></section>`;
     try {
       const res = await fetch(`${API}/data/stories`, { credentials: "include", cache: "no-store" });
       if (res.status === 401 || res.status === 403) return location.replace(`/capmarkets/signin/signin.html?next=${encodeURIComponent(location.pathname)}`);
-      if (!res.ok) throw new Error(String(res.status)); start((await res.json()).deals);
-    } catch (error) { console.error(error); $("detail").innerHTML = `<section class="panel"><p class="desc" role="alert">The stories could not be loaded. Orion may be waking up.</p><button class="btn" id="again">Try again</button></section>`; $("again").onclick = load; }
+      if (!res.ok) throw new Error(String(res.status)); start(await res.json());
+    } catch (error) { console.error(error); $("view").innerHTML = `<section class="panel"><p class="desc" role="alert">The research could not be loaded. Orion may be waking up.</p><button class="btn" id="again">Try again</button></section>`; $("again").onclick = load; }
   }
   load();
 })();
