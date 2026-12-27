@@ -9,6 +9,9 @@
     cache: "no-store"
   }).then(async response => {
     if (response.ok) {
+      const activity = document.createElement("script");
+      activity.src = "/capmarkets/js/activity.js";
+      document.head.appendChild(activity);
       document.documentElement.style.visibility = "visible";
       return;
     }

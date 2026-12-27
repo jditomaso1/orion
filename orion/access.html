@@ -27,6 +27,17 @@
     .schema{display:flex;gap:8px;flex-wrap:wrap}.schema-chip{padding:6px 9px;background:#f1f5f9;border-radius:8px;font-size:10px;color:#36536e}.audit td{font-size:10.5px}.loading{padding:34px;text-align:center;color:#64748b}
     @media(max-width:950px){#sidebar-placeholder{display:none}.mainwrap{margin-left:0;padding:18px}.stats{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}.formgrid .btn{align-self:end}.topline{display:block}.admin{text-align:left;margin-top:8px}.section-head{align-items:flex-start;flex-direction:column}.search{width:100%}}
     @media(max-width:560px){.stats,.formgrid{grid-template-columns:1fr}.mainwrap{padding:13px}.toolbar{width:100%}.filters{width:100%;overflow:auto}}
+    .tabs{display:flex;gap:4px;border-bottom:1px solid #dbe2ea;margin-bottom:16px}.tabs button{border:0;background:none;padding:10px 14px;font:600 13px Poppins,sans-serif;color:#64748b;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs button[aria-selected=true]{color:#1f5fbf;border-color:#1f5fbf}
+    [hidden]{display:none!important}.badge.expired{background:#f1f5f9;color:#475569}.name{border:0;background:none;padding:0;font:600 12px Poppins,sans-serif;color:#1f5fbf;cursor:pointer;text-align:left}.name:hover{text-decoration:underline}.num{text-align:right;font-variant-numeric:tabular-nums}
+    .now{display:inline-flex;align-items:center;gap:5px;color:#047857;font-weight:600}.now::before{content:"";width:7px;height:7px;border-radius:50%;background:#22c55e}.acts{display:flex;gap:6px}.btn.plain{background:#f1f5f9;color:#36536e}
+    #usersBody td,#pplBody td,#btnBody td{font-size:12px}.detail{font-size:11px}.note{color:#92610a}
+    .tabrow{display:grid;grid-template-columns:150px 1fr 74px 110px;gap:12px;align-items:center;padding:7px 0;font-size:12px}.bar{height:12px;border-radius:4px;background:#eef2f6;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:#1f5fbf}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.two .table-wrap{max-height:420px}.ck{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#52657d}
+    dialog{border:0;padding:0;margin:0 0 0 auto;height:100dvh;max-height:none;width:min(520px,100vw);max-width:none;box-shadow:-8px 0 30px rgba(0,43,81,.18)}dialog::backdrop{background:rgba(23,32,51,.35)}.drawer{padding:22px 22px 40px}.drawer h2{font-size:19px;margin:0;font-weight:650;overflow-wrap:anywhere}.drawer h3{font-size:13px;margin:22px 0 8px;font-weight:700}
+    .dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}.field textarea{width:100%;border:1px solid #dbe2ea;border-radius:9px;padding:9px 10px;font:12px Poppins,sans-serif;min-height:60px;resize:vertical}
+    .ctl{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #edf0f3;font-size:12px}.ctl p{margin:2px 0 0;color:#64748b;font-size:11.5px}.visit{border-top:1px solid #edf0f3;padding:10px 0;font-size:12px}.visit ul{margin:6px 0 0;padding:0;list-style:none}.visit li{padding:3px 0 3px 12px;border-left:2px solid #dbe6f5}.visit li span{color:#64748b}.vtop{display:flex;justify-content:space-between;font-weight:600}
+    @media(max-width:950px){.two{grid-template-columns:1fr}.tabrow{grid-template-columns:110px 1fr 60px}.tabrow span:last-child{display:none}}
+    .btn.primary{background:#1f5fbf}
   </style>
 </head>
 <body>
@@ -57,84 +68,169 @@
     </section>
 
     <div class="stats">
-      <div class="stat"><div class="k">Total requests</div><div class="v" id="statTotal">—</div></div>
-      <div class="stat"><div class="k">Active</div><div class="v" id="statActive">—</div></div>
-      <div class="stat"><div class="k">Pending</div><div class="v" id="statPending">—</div></div>
-      <div class="stat"><div class="k">Suspended</div><div class="v" id="statSuspended">—</div></div>
+      <div class="stat"><div class="k">Approved</div><div class="v" id="statActive">—</div></div>
+      <div class="stat"><div class="k">Waiting for you</div><div class="v" id="statPending">—</div></div>
+      <div class="stat"><div class="k">Suspended or ended</div><div class="v" id="statOff">—</div></div>
+      <div class="stat"><div class="k">Using Orion now</div><div class="v" id="statNow">—</div></div>
     </div>
 
+    <div class="tabs" role="tablist" aria-label="Access Control"><button role="tab" data-tab="people" aria-selected="true">People</button><button role="tab" data-tab="activity" aria-selected="false">Activity</button><button role="tab" data-tab="log" aria-selected="false">Change log</button></div>
+
+    <div id="tab-people">
     <section class="panel">
-      <div class="section-head"><div><h2>Add and approve an account</h2><p class="desc">Add an email before sharing the Capital Markets link. The user will still verify ownership through the emailed sign-in link.</p></div></div>
+      <div class="section-head"><div><h2>Add and approve an account</h2><p class="desc">Add an email before sharing the Capital Markets link. They still sign in with the emailed link or code.</p></div></div>
       <form id="addForm" class="formgrid">
         <div class="field"><label for="newEmail">Email *</label><input id="newEmail" type="email" required placeholder="person@firm.com" autocomplete="off"></div>
         <div class="field"><label for="newName">Name</label><input id="newName" type="text" placeholder="Full name" autocomplete="off"></div>
         <div class="field"><label for="newCompany">Company</label><input id="newCompany" type="text" placeholder="Firm" autocomplete="off"></div>
-        <button class="btn primary" id="addBtn" type="submit">Add &amp; approve</button>
+        <button class="btn primary" id="addBtn" type="submit" style="align-self:end">Add &amp; approve</button>
       </form>
     </section>
-
     <section class="panel">
       <div class="section-head">
-        <div><h2>Capital Markets accounts</h2><p class="desc">Pending users requested a sign-in link but have not been approved.</p></div>
-        <div class="toolbar"><input id="search" class="search" type="search" placeholder="Search email, name, or company"><div class="filters" id="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="pending">Pending</button><button class="filter" data-filter="active">Active</button><button class="filter" data-filter="suspended">Suspended</button></div></div>
+        <div><h2>Capital Markets accounts</h2><p class="desc">Click a name to manage it and see its activity. Visits and time cover the last <span class="daysay">30</span> days.</p></div>
+        <div class="toolbar"><input id="search" class="search" type="search" placeholder="Search email, name, or company" aria-label="Search accounts"><div class="filters" id="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="pending">Pending</button><button class="filter" data-filter="active">Active</button><button class="filter" data-filter="suspended">Suspended</button><button class="filter" data-filter="expired">Ended</button></div></div>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>Account</th><th>Company</th><th>Requested</th><th>Subscription</th><th>Capital Markets</th><th>Action</th></tr></thead><tbody id="usersBody"><tr><td colspan="6" class="loading">Loading live accounts…</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Account</th><th>Company</th><th>Access</th><th>Last sign-in</th><th>Last seen</th><th class="num">Visits</th><th class="num">Time</th><th>Action</th></tr></thead><tbody id="usersBody"><tr><td colspan="8" class="loading">Loading live accounts…</td></tr></tbody></table></div>
     </section>
+    </div>
 
+    <div id="tab-activity" hidden>
+      <div class="section-head"><p class="desc" id="since"></p><div class="toolbar"><label class="ck"><input type="checkbox" id="withMe"> Include administrators</label><div class="filters" id="days"><button class="filter" data-days="7">7 days</button><button class="filter active" data-days="30">30 days</button><button class="filter" data-days="90">90 days</button></div></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">People who used it</div><div class="v" id="actPeople">—</div></div>
+        <div class="stat"><div class="k">Total time</div><div class="v" id="actTime">—</div></div>
+        <div class="stat"><div class="k">Sign-ins</div><div class="v" id="actSignins">—</div></div>
+        <div class="stat"><div class="k">Questions to Orion</div><div class="v" id="actQuestions">—</div></div>
+      </div>
+      <section class="panel"><div class="section-head"><div><h2>Where people spend their time</h2><p class="desc">Counted only while the tab is open in front of them and in use. It stops after a minute without activity.</p></div></div><div id="pages"></div></section>
+      <div class="two">
+        <section class="panel"><div class="section-head"><div><h2>Most clicked buttons</h2></div></div><div class="table-wrap"><table><thead><tr><th>Button</th><th>Tab</th><th class="num">Clicks</th><th class="num">People</th></tr></thead><tbody id="btnBody"></tbody></table></div></section>
+        <section class="panel"><div class="section-head"><div><h2>Most active people</h2></div></div><div class="table-wrap"><table><thead><tr><th>Person</th><th>Last seen</th><th class="num">Visits</th><th class="num">Time</th></tr></thead><tbody id="pplBody"></tbody></table></div><h3 style="font-size:13px;font-weight:700;margin:16px 0 4px">Gone quiet</h3><p class="desc" id="quiet"></p></section>
+      </div>
+    </div>
+
+    <div id="tab-log" hidden>
     <section class="panel">
-      <div class="section-head"><div><h2>Recent access changes</h2><p class="desc">A server-side audit trail of approvals, suspensions, and restorations.</p></div></div>
-      <div class="table-wrap"><table class="audit"><thead><tr><th>Account</th><th>Previous</th><th>New state</th><th>Changed by</th><th>When</th></tr></thead><tbody id="auditBody"><tr><td colspan="5" class="loading">Loading audit history…</td></tr></tbody></table></div>
+      <div class="section-head"><div><h2>Recent access changes</h2><p class="desc">Approvals, suspensions, resets, removals and end dates, with who made them.</p></div></div>
+      <div class="table-wrap"><table class="audit"><thead><tr><th>Account</th><th>Previous</th><th>Change</th><th>Changed by</th><th>When</th></tr></thead><tbody id="auditBody"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody></table></div>
     </section>
-
     <section class="panel">
       <div class="section-head"><div><h2>Authorization datastore</h2><p class="desc">The browser uses the protected Orion API; database credentials never reach this page.</p></div></div>
       <div class="schema" id="schema"></div>
     </section>
+    </div>
   </div></main>
+  <dialog id="person" aria-labelledby="pname"><div class="drawer" id="drawer"></div></dialog>
 
   <script>
     const API_BASE="https://api.private-credit.ai";
     const SNAPSHOT_URL=`${API_BASE}/admin/access?area=capmarkets`;
     const SIGNIN_URL=`/orion/signin/signin.html?next=${encodeURIComponent("/orion/access.html")}`;
-    let data={users:[],audit:[],stats:{}},filter="all",query="";
+    let data={users:[],audit:[],stats:{}},act=null,filter="all",query="",days=30,open=null;
+    const $=id=>document.getElementById(id);
     const esc=value=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    const when=value=>value?new Date(value).toLocaleString():"—";
+    const when=value=>value?new Date(value).toLocaleString([],{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"—";
+    const dayOf=text=>new Date(`${text}T12:00:00`).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"});
+    const ago=value=>{if(!value)return "Never";const m=Math.floor((Date.now()-new Date(value))/60000);return m<1?"Just now":m<60?`${m} min ago`:m<1440?`${Math.floor(m/60)} hr ago`:m<2880?"Yesterday":m<43200?`${Math.floor(m/1440)} days ago`:when(value)};
+    const time=s=>!s?"—":s<60?`${s} sec`:s<3600?`${Math.round(s/60)} min`:`${Math.floor(s/3600)} hr ${Math.round(s%3600/60)} min`;
+    const seen=email=>(act&&act.people.find(row=>row.email===email))||{visits:0,seconds:0};
+    const nameOf=email=>{const user=(data.users||[]).find(row=>row.email===email);return user&&user.name||email};
 
     function notify(message,type="ok"){
-      const node=document.getElementById("notice");node.textContent=message;node.className=`notice show ${type}`;
-      window.clearTimeout(notify.timer);notify.timer=window.setTimeout(()=>node.className="notice",5000);
+      const node=$("notice");node.textContent=message;node.className=`notice show ${type}`;const inside=$("pnotice");if(inside){inside.textContent=message;inside.className=`notice show ${type}`}
+      window.clearTimeout(notify.timer);notify.timer=window.setTimeout(()=>{node.className="notice";if($("pnotice"))$("pnotice").className="notice"},6000);
     }
-    function badge(state){const value=state||"none";return `<span class="badge ${esc(value)}">${esc(value)}</span>`}
+    const WORDS={expired:"ended"};
+    function badge(state){const value=state||"none";return `<span class="badge ${esc(value.replace(/[^a-z]/g,"-"))}">${esc(WORDS[value]||value)}</span>`}
+    const lastSeen=row=>row.here_now?'<span class="now">Here now</span>':esc(ago(row.last_seen));
+    const mainAction=user=>user.access_state==="active"?{state:"suspended",label:"Suspend",cls:"suspend"}:{state:"active",label:user.access_state==="pending"?"Approve":"Restore",cls:user.access_state==="pending"?"approve":"restore"};
+
     function render(){
-      const stats=data.stats||{};document.getElementById("statTotal").textContent=stats.total??0;document.getElementById("statActive").textContent=stats.active??0;document.getElementById("statPending").textContent=stats.pending??0;document.getElementById("statSuspended").textContent=stats.suspended??0;
-      const users=(data.users||[]).filter(user=>{const matchesFilter=filter==="all"||user.access_state===filter;const haystack=`${user.email} ${user.name||""} ${user.company||""}`.toLowerCase();return matchesFilter&&haystack.includes(query)});
-      document.getElementById("usersBody").innerHTML=users.length?users.map(user=>{
-        const action=user.access_state==="active"?{state:"suspended",label:"Suspend",cls:"suspend"}:{state:"active",label:user.access_state==="suspended"?"Restore":"Approve",cls:user.access_state==="suspended"?"restore":"approve"};
-        return `<tr><td><span class="email">${esc(user.email)}</span><span class="detail">${esc(user.name||"Name not supplied")}</span></td><td>${esc(user.company||"—")}</td><td class="muted">${esc(when(user.requested_at))}</td><td>${badge(user.subscription_status)}</td><td>${badge(user.access_state)}</td><td><button class="btn ${action.cls}" data-email="${esc(user.email)}" data-state="${action.state}">${action.label}</button></td></tr>`
-      }).join(""):`<tr><td colspan="6" class="empty">No accounts match this view.</td></tr>`;
-      document.querySelectorAll("#usersBody button[data-email]").forEach(button=>button.addEventListener("click",()=>changeState(button.dataset.email,button.dataset.state,button)));
-      document.getElementById("auditBody").innerHTML=(data.audit||[]).length?data.audit.map(row=>`<tr><td class="email">${esc(row.email)}</td><td>${badge(row.previous_state)}</td><td>${badge(row.new_state)}</td><td>${esc(row.changed_by)}</td><td class="muted">${esc(when(row.created_at))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">No access changes recorded yet.</td></tr>`;
-      const database=data.database||{};document.getElementById("dbmeta").textContent=`${database.provider||"Render"} · ${database.engine||"PostgreSQL"} · authorization database`;document.getElementById("schema").innerHTML=(database.tables||[]).map(table=>`<span class="schema-chip mono">${esc(table.table_name)} · ${Number(table.column_count||0)} columns</span>`).join("");
+      const stats=data.stats||{};$("statActive").textContent=stats.active??0;$("statPending").textContent=stats.pending??0;$("statOff").textContent=(stats.suspended??0)+(stats.expired??0);
+      const users=(data.users||[]).filter(user=>(filter==="all"||user.access_state===filter)&&`${user.email} ${user.name||""} ${user.company||""} ${user.note||""}`.toLowerCase().includes(query));
+      $("usersBody").innerHTML=users.length?users.map(user=>{
+        const action=mainAction(user),row=seen(user.email),self=user.email===data.admin;
+        return `<tr><td><button class="name" data-person="${esc(user.email)}">${esc(user.name||user.email)}</button><span class="detail">${user.name?esc(user.email):"Name not supplied"}</span>${user.note?`<span class="detail note">${esc(user.note)}</span>`:""}</td><td>${esc(user.company||"—")}</td><td>${badge(user.access_state)}${user.last_day?`<span class="detail">${user.access_state==="expired"?"Ended":"Until"} ${esc(dayOf(user.last_day))}</span>`:""}</td><td class="muted">${esc(ago(row.last_signin))}</td><td class="muted">${lastSeen(row)}</td><td class="num">${row.visits||"—"}</td><td class="num">${time(row.seconds)}</td><td><div class="acts">${self&&action.state==="suspended"?"":`<button class="btn ${action.cls}" data-email="${esc(user.email)}" data-state="${action.state}">${action.label}</button>`}<button class="btn plain" data-person="${esc(user.email)}">Manage</button></div></td></tr>`
+      }).join(""):`<tr><td colspan="8" class="empty">No accounts match this view.</td></tr>`;
+      $("auditBody").innerHTML=(data.audit||[]).length?data.audit.map(row=>`<tr><td class="email">${esc(row.email)}</td><td>${row.previous_state?badge(row.previous_state):"—"}</td><td>${badge(row.new_state)}</td><td>${esc(row.changed_by)}</td><td class="muted">${esc(when(row.created_at))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">No access changes recorded yet.</td></tr>`;
+      const database=data.database||{};$("dbmeta").textContent=`${database.provider||"Render"} · ${database.engine||"PostgreSQL"} · authorization database`;$("schema").innerHTML=(database.tables||[]).map(table=>`<span class="schema-chip mono">${esc(table.table_name)} · ${Number(table.column_count||0)} columns</span>`).join("");
+    }
+    function renderActivity(){
+      if(!act)return;const me=$("withMe").checked,users=data.users||[],counted=act.people.filter(row=>me||!(data.admins||[]).includes(row.email));
+      document.querySelectorAll(".daysay").forEach(node=>node.textContent=days);$("statNow").textContent=act.people.filter(row=>row.here_now).length;
+      $("since").textContent=act.since?`Recording since ${when(act.since)}.`:"Nothing recorded yet. It starts with the next person who opens a Capital Markets tab.";
+      const active=counted.filter(row=>row.visits).sort((a,b)=>b.seconds-a.seconds),most=Math.max(1,...act.pages.map(row=>row.seconds));
+      $("actPeople").textContent=active.length;$("actTime").textContent=time(act.pages.reduce((sum,row)=>sum+row.seconds,0));$("actSignins").textContent=act.signins;$("actQuestions").textContent=act.questions;
+      $("pages").innerHTML=act.pages.map(row=>`<div class="tabrow"><b>${esc(row.page)}</b><div class="bar"><i style="width:${row.seconds?Math.max(1,100*row.seconds/most):0}%"></i></div><span class="num">${time(row.seconds)}</span><span class="muted">${row.people?`${row.people} ${row.people===1?"person":"people"}, ${row.views} ${row.views===1?"view":"views"}`:"Not used"}</span></div>`).join("");
+      $("btnBody").innerHTML=act.buttons.map(row=>`<tr><td>${esc(row.label)}</td><td class="muted">${esc(row.page)}</td><td class="num">${row.clicks}</td><td class="num">${row.people}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No clicks yet.</td></tr>';
+      $("pplBody").innerHTML=active.map(row=>`<tr><td><button class="name" data-person="${esc(row.email)}">${esc(nameOf(row.email))}</button></td><td class="muted">${lastSeen(row)}</td><td class="num">${row.visits}</td><td class="num">${time(row.seconds)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">No visits yet.</td></tr>';
+      const quiet=users.filter(user=>user.access_state==="active"&&!(data.admins||[]).includes(user.email)&&!(seen(user.email).last_seen&&Date.now()-new Date(seen(user.email).last_seen)<14*864e5));
+      $("quiet").innerHTML=quiet.length?`Approved, but not seen in 14 days: ${quiet.map(user=>`<button class="name" data-person="${esc(user.email)}">${esc(user.name||user.email)}</button>`).join(", ")}`:"Everyone approved has been in during the last 14 days.";
+    }
+    async function openPerson(email){
+      const user=(data.users||[]).find(row=>row.email===email);if(!user){notify("That person is no longer on the list. Search the Change log for them.","error");return}
+      open=email;const row=seen(email),action=mainAction(user),self=email===data.admin,ctl=(title,text,button)=>`<div class="ctl"><div><b>${title}</b><p>${text}</p></div>${button}</div>`;
+      $("drawer").innerHTML=`<div class="dhead"><div><h2 id="pname">${esc(user.name||email)}</h2><p class="desc">${esc(email)}</p><p style="margin:8px 0 0">${badge(user.access_state)}</p></div><button class="btn plain" id="pclose">Close</button></div>
+        <div id="pnotice" class="notice" role="status"></div>
+        <form id="pform" class="dgrid"><div class="field"><label for="pn">Name</label><input id="pn" value="${esc(user.name||"")}" maxlength="200" autocomplete="off"></div><div class="field"><label for="pc">Company</label><input id="pc" value="${esc(user.company||"")}" maxlength="200" autocomplete="off"></div>
+        ${self?"":`<div class="field wide"><label for="pd">Last day of access (leave empty for no end)</label><input id="pd" type="date" value="${esc(user.last_day||"")}"></div>`}<div class="field wide"><label for="pt">Private note (only administrators see it)</label><textarea id="pt" maxlength="1000">${esc(user.note||"")}</textarea></div><div class="wide"><button class="btn primary" type="submit">Save</button></div></form>
+        <h3>Controls</h3>
+        ${user.access_state==="active"?ctl("Send sign-in email","Emails them a link and a 6-digit code.",'<button class="btn plain" data-do="send-signin">Send</button>'):""}
+        ${ctl("Reset sign-in","Signs them out on every device. They stay approved and sign in again.",'<button class="btn plain" data-do="reset">Reset</button>')}
+        ${self?"":ctl(action.label,action.state==="suspended"?"Blocks access right away. You can restore it.":"Gives access to every Capital Markets tab.",`<button class="btn ${action.cls}" data-email="${esc(email)}" data-state="${action.state}">${action.label}</button>`)+ctl("Remove","Takes them off the list. They would need your approval again.",'<button class="btn suspend" data-do="remove">Remove</button>')}
+        <h3>Activity, last ${days} days</h3><div id="phistory" class="muted" style="font-size:12px">Loading…</div>`;
+      if(!$("person").open)$("person").showModal();
+      try{
+        const got=await api(`${API_BASE}/admin/activity/person`,{method:"POST",body:JSON.stringify({email,days})});if(open!==email)return;
+        const last=got.signins[0];
+        $("phistory").innerHTML=`<p style="margin:0 0 10px">${row.visits||0} ${row.visits===1?"visit":"visits"}, ${time(row.seconds)==="—"?"no time":time(row.seconds)} in total. Asked Orion ${got.questions} ${got.questions===1?"question":"questions"}. ${last?`Last signed in ${esc(when(last.at))} with the ${esc(last.how)}.`:"No sign-in recorded yet."}</p>`+got.visits.map(visit=>`<div class="visit"><div class="vtop"><span>${esc(when(visit.started_at))}</span><span>${time(visit.seconds)}</span></div><ul>${visit.pages.map(page=>`<li>${esc(page.page)} <span>${time(page.seconds)}${page.clicks.length?` · clicked ${page.clicks.slice(0,8).map(c=>esc(c.label)+(c.clicks>1?` (${c.clicks})`:"")).join(", ")}${page.clicks.length>8?` and ${page.clicks.length-8} more`:""}`:""}</span></li>`).join("")}</ul></div>`).join("");
+      }catch(error){if($("phistory"))$("phistory").textContent="The activity could not be loaded."}
     }
     async function api(url,options={}){
       const response=await fetch(url,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});
       if(response.status===401){window.location.replace(SIGNIN_URL);throw new Error("Sign-in required")}
       if(response.status===403)throw new Error("This email is not an Orion administrator.");
-      if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error(detail||`Request failed (${response.status})`)}
+      if(!response.ok){const detail=await response.json().then(body=>typeof body.detail==="string"?body.detail:"").catch(()=>"");throw new Error(detail||`Request failed (${response.status})`)}
       return response.json();
     }
     async function load(){
-      const button=document.getElementById("refreshBtn");button.disabled=true;
-      try{data=await api(SNAPSHOT_URL);document.getElementById("adminEmail").textContent=data.admin||"Signed in";render()}
-      catch(error){if(!String(error.message).includes("Sign-in required")){notify(error.message,"error");document.getElementById("dbpill").className="pill";document.getElementById("dbpill").innerHTML="Unavailable"}}
+      const button=$("refreshBtn");button.disabled=true;
+      try{data=await api(SNAPSHOT_URL);$("adminEmail").textContent=data.admin||"Signed in";render();await loadActivity()}
+      catch(error){if(!String(error.message).includes("Sign-in required")){notify(error.message,"error");$("dbpill").className="pill";$("dbpill").innerHTML="Unavailable"}}
       finally{button.disabled=false}
     }
+    async function loadActivity(){act=await api(`${API_BASE}/admin/activity?days=${days}&include_admins=${$("withMe").checked}`);render();renderActivity()}
     async function changeState(email,state,button){
       if(state==="suspended"&&!window.confirm(`Suspend Capital Markets access for ${email}?`))return;
       button.disabled=true;
-      try{await api(`${API_BASE}/admin/access/users`,{method:"PATCH",body:JSON.stringify({email,state})});notify(state==="active"?`${email} now has Capital Markets access.`:`${email} has been suspended.`);await load()}
+      try{await api(`${API_BASE}/admin/access/users`,{method:"PATCH",body:JSON.stringify({email,state})});await load();if($("person").open)await openPerson(email);notify(state==="active"?`${email} now has Capital Markets access.`:`${email} has been suspended.`)}
       catch(error){notify(error.message,"error");button.disabled=false}
     }
+    const DO={
+      "send-signin":{done:email=>`A sign-in email is on its way to ${email}.`},
+      reset:{ask:email=>email===data.admin?"Sign yourself out on every device? You will need a new code to come back to this page.":`Sign ${email} out on every device? They stay approved.`,done:email=>`${email} has been signed out everywhere.`},
+      remove:{ask:email=>`Remove ${email} from the list? They lose access now and would need your approval again.`,done:email=>`${email} was removed.`},
+    };
+    async function doTo(email,what,button){
+      const step=DO[what];if(step.ask&&!window.confirm(step.ask(email)))return;button.disabled=true;
+      try{await api(`${API_BASE}/admin/access/${what}`,{method:"POST",body:JSON.stringify({email})});if(what==="remove")$("person").close();await load();notify(step.done(email))}
+      catch(error){notify(error.message,"error")}
+      finally{button.disabled=false}
+    }
+    document.addEventListener("click",event=>{
+      const node=event.target.closest("button");if(!node)return;const d=node.dataset;
+      if(d.person)openPerson(d.person);else if(d.state)changeState(d.email,d.state,node);else if(d.do)doTo(open,d.do,node);else if(node.id==="pclose")$("person").close();
+      else if(d.tab){document.querySelectorAll("[data-tab]").forEach(tab=>{tab.setAttribute("aria-selected",tab===node);$(`tab-${tab.dataset.tab}`).hidden=tab!==node})}
+      else if(d.days){days=+d.days;document.querySelectorAll("[data-days]").forEach(b=>b.classList.toggle("active",b===node));loadActivity().catch(error=>notify(error.message,"error"))}
+    });
+    $("person").addEventListener("click",event=>{if(event.target===$("person"))$("person").close()});$("person").addEventListener("close",()=>{open=null});
+    $("withMe").addEventListener("change",()=>loadActivity().catch(error=>notify(error.message,"error")));
+    document.addEventListener("submit",async event=>{
+      if(event.target.id!=="pform")return;event.preventDefault();const email=open,button=event.target.querySelector("button");button.disabled=true;
+      try{await api(`${API_BASE}/admin/access/details`,{method:"POST",body:JSON.stringify({email,name:$("pn").value,company:$("pc").value,note:$("pt").value,last_day:$("pd")&&$("pd").value||null})});await load();await openPerson(email);notify("Saved.")}
+      catch(error){notify(error.message,"error");button.disabled=false}
+    });
     document.getElementById("addForm").addEventListener("submit",async event=>{
       event.preventDefault();const button=document.getElementById("addBtn");button.disabled=true;
       const payload={email:document.getElementById("newEmail").value.trim(),name:document.getElementById("newName").value.trim()||null,company:document.getElementById("newCompany").value.trim()||null};
@@ -144,7 +240,7 @@
     });
     document.getElementById("refreshBtn").addEventListener("click",load);
     document.getElementById("search").addEventListener("input",event=>{query=event.target.value.trim().toLowerCase();render()});
-    document.querySelectorAll(".filter").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(node=>node.classList.remove("active"));button.classList.add("active");filter=button.dataset.filter;render()}));
+    document.querySelectorAll("#filters .filter").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("#filters .filter").forEach(node=>node.classList.remove("active"));button.classList.add("active");filter=button.dataset.filter;render()}));
     load();
   </script>
 </body>
