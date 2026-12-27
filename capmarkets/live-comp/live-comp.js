@@ -144,17 +144,32 @@
 
   function drawSaved(all) {
     const now = all.find(u => ["waiting", "reading"].includes(u.status)), list = all.filter(u => u !== now); if (now) started = now.id;
-    $("now").hidden = !now; if (now) { $("nowName").textContent = `Processing ${now.file_name}`; $("nowStep").textContent = now.step || "Starting"; $("nowStop").textContent = sure === now.id ? "Stop and delete?" : "Cancel"; }
+    $("now").hidden = !now; if (now) { heard = { id: now.id, at: performance.now(), u: now, top: heard.id === now.id ? heard.top : 0 }; drawNow(); $("nowStop").textContent = sure === now.id ? "Stop and delete?" : "Cancel"; }
     $("savedBox").hidden = !list.length;
     $("saved").innerHTML = list.map(u => { const busy = ["waiting", "reading"].includes(u.status), when = new Date(u.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       return `<li><div><b>${esc(u.status === "done" && u.company ? tidyName(u.company) : u.file_name)}</b><small${u.status === "failed" ? ' class="flag"' : ""}>${esc(u.status === "failed" ? u.message : busy ? u.step : `${u.pages} pages · read ${when}`)}</small></div><div class="row">${u.status === "done" ? `<button class="btn primary" data-see="${esc(u.id)}">Open</button>` : ""}<button class="btn" data-drop="${esc(u.id)}">${sure === u.id ? "Delete for good?" : busy ? "Cancel" : "Delete"}</button></div></li>`; }).join("");
   }
+  /* The page counts the seconds itself between updates, so the clock never sits still. */
+  let heard = {};
+  const STEPS = [["pages", "Reading the pages"], ["first", "Finding the answers"], ["second", "Looking again for anything missed"], ["check", "Checking every answer against its clause"], ["compare", "Comparing with your comps"]];
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  function drawNow() {
+    const u = heard.u; if (!u || $("now").hidden) return; const p = u.progress, since = (performance.now() - heard.at) / 1000, spent = (u.elapsed || 0) + since, left = p ? p.left - since : null;
+    heard.top = Math.max(heard.top || 0, p ? p.percent : 0);  // the bar never goes backwards
+    $("nowName").textContent = `Processing ${u.file_name}`; $("nowPct").textContent = `${heard.top}%`; $("nowBar").firstElementChild.style.width = `${heard.top}%`; $("nowBar").setAttribute("aria-valuenow", heard.top); $("nowTime").textContent = clock(spent);
+    $("nowLeft").textContent = u.status === "waiting" && !p ? "Waiting for the agreement ahead of it to finish" : !p ? "Working out the time left" : spent > 900 ? "Taking longer than usual" : left < 45 ? "Less than a minute left" : `About ${Math.max(1, Math.round(left / 60))} ${Math.round(left / 60) <= 1 ? "minute" : "minutes"} left`;
+    const at = STEPS.findIndex(s => s[0] === (p ? p.stage : "pages")), found = p && p.found ? `${p.found} answers found so far` : "";
+    const say = !p ? "Starting" : p.stage === "pages" ? (p.pages ? `Page ${p.page} of ${p.pages}` : "Opening the PDF") : p.stage === "check" ? [found, "a second, stronger AI is reviewing each one"].filter(Boolean).join(" · ") : [p.topic && `Now on ${p.topic.name.toLowerCase()}, pages ${p.topic.first} to ${p.topic.last}`, found].filter(Boolean).join(" · ") || "Sorting the agreement into sections";
+    const html = STEPS.map((s, i) => `<li class="${i < at ? "did" : i === at ? "now" : ""}"><span>${s[1]}</span>${i === at ? `<small>${esc(say)}</small>` : ""}</li>`).join(""); if ($("nowSteps").innerHTML !== html) $("nowSteps").innerHTML = html;
+  }
+  setInterval(drawNow, 1000);
+
   let uploads = [], asking = false;
   async function refresh() {
     if (asking) return; asking = true; clearTimeout(timer);
     try { const got = await call(LIVE); canUpload = got.can_upload; uploads = got.uploads; drawSaved(uploads); $("choose").disabled = !canUpload; $("upFine").hidden = !canUpload; if (!canUpload) $("upSay").textContent = "Uploading is not turned on for your account."; }
     catch (error) { console.error(error); if (!uploads.length) { $("choose").disabled = true; $("upSay").textContent = "Uploading is not available just now. Please try again in a moment."; } }
-    finally { asking = false; if (started || uploads.some(u => ["waiting", "reading"].includes(u.status))) timer = setTimeout(refresh, 5000); }
+    finally { asking = false; if (started || uploads.some(u => ["waiting", "reading"].includes(u.status))) timer = setTimeout(refresh, 4000); }
     const mineNow = uploads.find(u => u.id === started); if (mineNow && mineNow.status === "failed") { started = ""; say(`${mineNow.file_name}: ${mineNow.message}`, true); } else if (mineNow && mineNow.status === "done" && !$("start").hidden) { started = ""; show(mineNow.id); }
   }
   function choose(next) {
@@ -168,7 +183,7 @@
   async function process() {
     if (!file || $("process").disabled) return; if (want === "mine" && wanted.size < 5) return say("Pick at least five deals to compare with first.", true);
     $("process").disabled = $("other").disabled = true; $("process").textContent = "Sending…"; say("");
-    try { const got = await call(LIVE, { method: "POST", headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) }, body: file }); started = got.id; store(CHOICE, got.id, { set: want, mine: [...wanted] }); uploads = [{ id: got.id, file_name: file.name, status: "waiting", step: "Starting", created_at: new Date().toISOString() }, ...uploads]; file = null; drawFile(); drawSaved(uploads); $("now").scrollIntoView({ block: "nearest" }); }
+    try { const got = await call(LIVE, { method: "POST", headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) }, body: file }); started = got.id; store(CHOICE, got.id, { set: want, mine: [...wanted] }); uploads = [{ id: got.id, file_name: file.name, status: "waiting", step: "Starting", elapsed: 0, created_at: new Date().toISOString() }, ...uploads]; file = null; drawFile(); drawSaved(uploads); $("now").scrollIntoView({ block: "nearest" }); }
     catch (error) { console.error(error); say(words(error), true); }
     finally { $("process").textContent = "Process"; $("process").disabled = $("other").disabled = false; await refresh(); }
   }
