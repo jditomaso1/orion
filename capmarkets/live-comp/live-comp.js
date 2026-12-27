@@ -3,7 +3,7 @@
    throws out any sentence with a number that is not in the facts sent to it. */
 (function () {
   "use strict";
-  const API = "https://api.private-credit.ai", DATA = `${API}/data/agreements`, LIVE = `${API}/capmarkets/live-comp`, TICKS = "orion-live-comp-ticks";
+  const API = "https://api.private-credit.ai", DATA = `${API}/data/agreements`, LIVE = `${API}/capmarkets/live-comp`, TICKS = "orion-live-comp-ticks", CHOICE = "orion-live-comp-choice";
   const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
@@ -61,7 +61,7 @@
   };
 
 
-  let deals = [], others = [], deal = null, kind = "", role = "lender", set = "priced", mine = new Set(), done = new Set(), open = "", canUpload = false, timer = 0, sure = "", writing = false;
+  let deals = [], others = [], deal = null, role = "lender", set = "priced", mine = new Set(), done = new Set(), open = "", canUpload = false, timer = 0, sure = "", writing = false, auto = false, want = "auto", wanted = new Set(), started = "", file = null;
   const memos = new Map();
   const pricey = d => { const m = margin(d); return secured(d) && ((m && m.n >= 4) || fixed(d) >= 8); };
   const SETS = { priced: ["Closest to private credit", "secured, priced at 4% or more", pricey], secured: ["All secured deals", "any price", secured], unsecured: ["All unsecured deals", "mostly larger public companies", d => /^unsecured/i.test(String((rec(d, "secured_or_unsecured")[0] || {}).value || ""))], all: ["Whole market", "every other deal in Orion", () => true], mine: ["My own set", "pick the deals", d => mine.has(d.id)] };
@@ -108,12 +108,19 @@
   }
   const draft = () => (done.size >= TERMS.length ? "All terms checked by you" : `Draft: ${done.size} of ${TERMS.length} terms checked by you`);
 
+  const checklist = (list, on) => `<p class="desc">Pick at least five.</p><div class="picks">${list.map(d => `<label><input type="checkbox" value="${esc(d.id)}"${on.has(d.id) ? " checked" : ""}> ${esc(d.label)}</label>`).join("")}</div>`;
+  /* Asked before the upload. "auto" waits until the agreement is read, then Orion picks the closest group. */
+  function drawWant() {
+    $("want").innerHTML = `<option value="auto">Let Orion pick the closest deals</option>` + Object.entries(SETS).map(([k, x]) => (k === "mine" ? `<option value="mine">I’ll pick the deals myself</option>` : `<option value="${k}">${x[0]} (${deals.filter(x[2]).length} deals, ${x[1]})</option>`)).join("");
+    $("want").value = want; $("wantBox").hidden = want !== "mine"; $("wantBox").innerHTML = want === "mine" ? checklist(deals, wanted) : "";
+  }
+
   function draw() {
     const list = comps(), rows = results(), m = memo(rows);
     document.querySelectorAll("[data-role]").forEach(b => { b.classList.toggle("on", b.dataset.role === role); b.setAttribute("aria-pressed", b.dataset.role === role); });
     $("set").innerHTML = Object.entries(SETS).map(([k, s]) => `<option value="${k}">${s[0]} (${k === "mine" ? s[1] : `${others.filter(s[2]).length} deals, ${s[1]}`})</option>`).join(""); $("set").value = set; $("mineBox").hidden = set !== "mine";
-    $("mineBox").innerHTML = `<p class="desc">Pick at least five.</p><div class="picks">${others.map(d => `<label><input type="checkbox" value="${esc(d.id)}"${mine.has(d.id) ? " checked" : ""}> ${esc(d.label)}</label>`).join("")}</div>`;
-    $("who").textContent = `${list.length} comparable ${list.length === 1 ? "deal" : "deals"}`;
+    $("mineBox").innerHTML = checklist(others, mine);
+    $("who").textContent = `${list.length} comparable ${list.length === 1 ? "deal" : "deals"}${auto ? ", picked by Orion" : ""}`;
     $("tally").innerHTML = [["Looser than market", m.count[0], "loose"], ["In line", m.count[1], "fair"], ["Tighter than market", m.count[2], "good"]].map(([a, n, c]) => `<div class="${c}"><strong>${n}</strong><span>${a}</span></div>`).join("");
     $("rows").innerHTML = rows.map(x => { const [w, c] = WORD[x.verdict], t = x.t, q = clauseOf(x), unsure = CHECK.has((deal.answers[t.field] || {}).status); return `<div class="term"><label class="ok"><input type="checkbox" data-done="${t.id}"${done.has(t.id) ? " checked" : ""} aria-label="I checked ${esc(t.name)}"></label><div class="tname"><b>${esc(t.name)}</b>${t.note ? `<small>${t.note}</small>` : ""}${unsure ? `<small class="flag">Orion was not sure. Check this one.</small>` : ""}</div><div class="own">${x.own ? mineSay(x) : "–"}</div><div class="viz">${x.own && x.n && (t.yes || x.mid != null) ? strip(x) : ""}</div><div class="typ">${x.own ? theirs(x) : "–"}</div><span class="badge ${c}">${w}</span>${q ? `<button class="mini" data-open="${t.id}" aria-expanded="${open === t.id}">Clause</button>` : "<span></span>"}${open === t.id && q ? `<blockquote>${esc(cut(q.text, 900))}<small>${[q.section, q.page && `page ${q.page}`].filter(Boolean).map(esc).join(" · ")}</small></blockquote>` : ""}</div>`; }).join("");
     const item = p => `<li><b>${esc(p.head)}</b><span>${esc(p.text)}${p.x.own && p.x.own.page && clauseOf(p.x) ? ` <button class="cite" data-open="${p.x.t.id}">p. ${esc(p.x.own.page)}</button>` : ""}</span></li>`;
@@ -134,7 +141,9 @@
   const words = e => (e.shown ? e.message : "Orion could not be reached. Please try again in a moment.");
   function say(text, bad) { $("say").hidden = !text; $("say").textContent = text || ""; $("say").className = `say${bad ? " bad" : ""}`; }
 
-  function drawSaved(list) {
+  function drawSaved(all) {
+    const now = all.find(u => ["waiting", "reading"].includes(u.status)), list = all.filter(u => u !== now); if (now) started = now.id;
+    $("now").hidden = !now; if (now) { $("nowName").textContent = `Processing ${now.file_name}`; $("nowStep").textContent = now.step || "Starting"; $("nowStop").textContent = sure === now.id ? "Stop and delete?" : "Cancel"; }
     $("savedBox").hidden = !list.length;
     $("saved").innerHTML = list.map(u => { const busy = ["waiting", "reading"].includes(u.status), when = new Date(u.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       return `<li><div><b>${esc(u.status === "done" && u.company ? tidyName(u.company) : u.file_name)}</b><small${u.status === "failed" ? ' class="flag"' : ""}>${esc(u.status === "failed" ? u.message : busy ? u.step : `${u.pages} pages · read ${when}`)}</small></div><div class="row">${u.status === "done" ? `<button class="btn primary" data-see="${esc(u.id)}">Open</button>` : ""}<button class="btn" data-drop="${esc(u.id)}">${sure === u.id ? "Delete for good?" : busy ? "Cancel" : "Delete"}</button></div></li>`; }).join("");
@@ -143,44 +152,60 @@
   async function refresh() {
     if (asking) return; asking = true; clearTimeout(timer);
     try { const got = await call(LIVE); canUpload = got.can_upload; uploads = got.uploads; drawSaved(uploads); $("choose").disabled = !canUpload; $("upFine").hidden = !canUpload; if (!canUpload) $("upSay").textContent = "Uploading is not turned on for your account."; }
-    catch (error) { console.error(error); if (!uploads.length) { $("choose").disabled = true; $("upSay").textContent = "Uploading is not available just now. You can still compare a saved deal."; } }
-    finally { asking = false; if (uploads.some(u => ["waiting", "reading"].includes(u.status))) timer = setTimeout(refresh, 5000); }
+    catch (error) { console.error(error); if (!uploads.length) { $("choose").disabled = true; $("upSay").textContent = "Uploading is not available just now. Please try again in a moment."; } }
+    finally { asking = false; if (started || uploads.some(u => ["waiting", "reading"].includes(u.status))) timer = setTimeout(refresh, 5000); }
+    const mineNow = uploads.find(u => u.id === started); if (mineNow && mineNow.status === "failed") { started = ""; say(`${mineNow.file_name}: ${mineNow.message}`, true); } else if (mineNow && mineNow.status === "done" && !$("start").hidden) { started = ""; show(mineNow.id); }
   }
-  async function send(file) {
-    if (!file || !canUpload || $("choose").disabled) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return say("Please choose a PDF.", true);
-    if (file.size > 30 * 1024 * 1024) return say("This file is over 30 MB.", true);
-    $("choose").disabled = true; $("choose").textContent = "Sending…"; say("");
-    try { await call(LIVE, { method: "POST", headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) }, body: file }); }
+  function choose(next) {
+    $("file").value = "";  // so the same file can be chosen again
+    if (!next || !canUpload) return;
+    if (!/\.pdf$/i.test(next.name) && next.type !== "application/pdf") return say("Please choose a PDF.", true);
+    if (next.size > 30 * 1024 * 1024) return say("This file is over 30 MB.", true);
+    file = next; say(""); drawFile(); $("process").focus();
+  }
+  function drawFile() { $("choose").hidden = $("upSay").hidden = Boolean(file); $("ready").hidden = !file; $("fileName").textContent = file ? file.name : ""; }
+  async function process() {
+    if (!file || $("process").disabled) return; if (want === "mine" && wanted.size < 5) return say("Pick at least five deals to compare with first.", true);
+    $("process").disabled = $("other").disabled = true; $("process").textContent = "Sending…"; say("");
+    try { const got = await call(LIVE, { method: "POST", headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) }, body: file }); started = got.id; store(CHOICE, got.id, { set: want, mine: [...wanted] }); uploads = [{ id: got.id, file_name: file.name, status: "waiting", step: "Starting", created_at: new Date().toISOString() }, ...uploads]; file = null; drawFile(); drawSaved(uploads); $("now").scrollIntoView({ block: "nearest" }); }
     catch (error) { console.error(error); say(words(error), true); }
-    finally { $("choose").textContent = "Choose a PDF"; $("choose").disabled = false; $("file").value = ""; await refresh(); }
+    finally { $("process").textContent = "Process"; $("process").disabled = $("other").disabled = false; await refresh(); }
   }
 
   const date = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || "")); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }) : ""; };
-  async function show(id, from) {
+  async function show(id) {
     say("Opening…");
     try {
-      let company, missed = [];
-      if (from === "upload") { const got = await call(`${LIVE}/${encodeURIComponent(id)}`); if (!got.result) throw new Error("not ready"); deal = { id, answers: got.result.answers }; company = (got.result.tags || {}).company || got.file_name.replace(/\.pdf$/i, ""); missed = got.result.missed || []; }
-      else { const got = await call(`${DATA}/${encodeURIComponent(id)}`); deal = { id, answers: got.answers }; company = deals.find(d => d.id === id).name; }
-      kind = from; open = ""; const name = tidyName(company), short = shortName(name).toLowerCase();
-      others = deals.filter(d => d.id !== id && d.label.toLowerCase() !== short);  // never compare a company with itself
-      mine = new Set(others.filter(pricey).slice(0, 5).map(d => d.id)); set = secured(deal) ? (pricey(deal) && others.filter(pricey).length >= 5 ? "priced" : "secured") : SETS.unsecured[2](deal) ? "unsecured" : "all";
-      done = new Set((ticks()[id] || []).filter(t => TERMS.some(x => x.id === t)));
+      const got = await call(`${LIVE}/${encodeURIComponent(id)}`); if (!got.result) throw new Error("not ready");
+      deal = { id, answers: got.result.answers }; open = "";
+      const missed = got.result.missed || [], name = tidyName((got.result.tags || {}).company || got.file_name.replace(/\.pdf$/i, "")), short = shortName(name).toLowerCase();
+      others = deals.filter(d => d.label.toLowerCase() !== short);  // never compare a company with itself
+      const asked = read(CHOICE)[id] || {}, picks = (asked.mine || []).filter(x => others.some(d => d.id === x)), near = others.filter(pricey);
+      auto = !SETS[asked.set] || (asked.set === "mine" && picks.length < 5); mine = new Set(picks.length ? picks : near.slice(0, 5).map(d => d.id));
+      set = !auto ? asked.set : secured(deal) ? (pricey(deal) && near.length >= 5 ? "priced" : "secured") : SETS.unsecured[2](deal) ? "unsecured" : "all";
+      done = new Set((read(TICKS)[id] || []).filter(t => TERMS.some(x => x.id === t)));
       const s = sizeOf(deal), one = f => (rec(deal, f)[0] || {}).value, agent = one("administrative_agent"), signed = date(one("agreement_date") || one("closing_date"));
       $("newName").textContent = name; $("newSay").textContent = [s && money(s.n, s.c), one("secured_or_unsecured") && (secured(deal) ? "secured" : "not secured"), signed && `dated ${signed}`, typeof agent === "string" && `agent: ${cut(agent, 60)}`].filter(Boolean).join(" · ");
       $("missed").hidden = !missed.length; $("missed").textContent = missed.length ? `Part of the reading failed (${missed.length} ${missed.length === 1 ? "section" : "sections"}), so some terms may be missing. Uploading it again usually fixes this.` : "";
       say(""); $("start").hidden = true; $("result").hidden = false; draw(); $("newName").focus(); scrollTo(0, 0);
     } catch (error) { console.error(error); say(words(error), true); }
   }
-  function ticks() { try { return JSON.parse(localStorage.getItem(TICKS)) || {}; } catch (error) { return {}; } }
-  function keepTicks() { try { localStorage.setItem(TICKS, JSON.stringify({ ...ticks(), [deal.id]: [...done] })); } catch (error) { /* ticks still work until the page closes */ } }
+  async function drop(id) {
+    if (!id) return; if (sure !== id) { sure = id; drawSaved(uploads); const b = document.querySelector(`[data-drop="${CSS.escape(id)}"]`); if (b) b.focus(); return; }
+    sure = ""; if (started === id) started = "";
+    try { await call(`${LIVE}/${encodeURIComponent(id)}`, { method: "DELETE" }); uploads = uploads.filter(u => u.id !== id); drawSaved(uploads); say(""); } catch (error) { say(words(error), true); }
+    return refresh();
+  }
+  /* Small notes kept in this browser only: ticks, and the comps chosen for each upload. */
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (error) { return {}; } }
+  function store(key, id, value) { try { localStorage.setItem(key, JSON.stringify({ ...read(key), [id]: value })); } catch (error) { /* works until the page closes */ } }
+  const keepTicks = () => store(TICKS, deal.id, [...done]), keepChoice = () => { auto = false; store(CHOICE, deal.id, { set, mine: [...mine] }); };
 
   async function write() {
     const key = memoKey(), now = deal, rows = results().filter(x => ["looser", "tighter", "line"].includes(x.verdict)); writing = true; $("memoSay").textContent = "The AI is writing. This takes a few seconds."; draw();
     let problem = "";
     try {
-      const got = await call(`${LIVE}/memo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: kind, id: deal.id, role, compared_with: `${comps().length} comparable deals (${SETS[set][0].toLowerCase()})`, rows: rows.map(x => ({ id: x.t.id, name: x.t.name, field: x.t.field, verdict: x.verdict, facts: because(x) + (x.own.text ? ` In money: ${x.own.text}.` : ""), page: (x.own && x.own.page) || null })) }) });
+      const got = await call(`${LIVE}/memo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "upload", id: deal.id, role, compared_with: `${comps().length} comparable deals (${SETS[set][0].toLowerCase()})`, rows: rows.map(x => ({ id: x.t.id, name: x.t.name, field: x.t.field, verdict: x.verdict, facts: because(x) + (x.own.text ? ` In money: ${x.own.text}.` : ""), page: (x.own && x.own.page) || null })) }) });
       memos.set(key, got);
     } catch (error) { console.error(error); problem = words(error); }
     writing = false; if (deal === now) { draw(); if (problem) $("memoSay").textContent = problem; }
@@ -193,20 +218,21 @@
 
   /* ---------- the page ---------- */
   $("roles").innerHTML = Object.entries(ROLES).map(([k, r]) => `<button class="btn" data-role="${k}">${r.name}</button>`).join("");
-  $("set").onchange = e => { set = e.target.value; draw(); };
-  $("choose").onclick = () => $("file").click(); $("file").onchange = e => send(e.target.files[0]); $("use").onclick = () => show($("pick").value, "orion"); $("write").onclick = write; $("copy").onclick = copy;
-  $("again").onclick = () => { $("result").hidden = true; $("start").hidden = false; refresh(); $("pick").focus(); };
-  ["dragover", "dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.toggle("over", n === "dragover"); if (n === "drop") send(e.dataTransfer.files[0]); }));
+  $("set").onchange = e => { set = e.target.value; keepChoice(); draw(); };
+  $("want").onchange = e => { want = e.target.value; if (want === "mine" && !wanted.size) wanted = new Set(deals.filter(pricey).slice(0, 5).map(d => d.id)); drawWant(); };
+  $("choose").onclick = () => $("file").click(); $("file").onchange = e => choose(e.target.files[0]); $("other").onclick = () => $("file").click(); $("process").onclick = process; $("nowStop").onclick = () => drop(started); $("write").onclick = write; $("copy").onclick = copy;
+  $("again").onclick = () => { $("result").hidden = true; $("start").hidden = false; refresh(); $("want").focus(); };
+  ["dragover", "dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.toggle("over", n === "dragover"); if (n === "drop") choose(e.dataTransfer.files[0]); }));
   document.addEventListener("click", async e => {
     const r = e.target.closest("[data-role]"); if (r) { role = r.dataset.role; return draw(); }
-    const see = e.target.closest("[data-see]"); if (see) return show(see.dataset.see, "upload");
-    const drop = e.target.closest("[data-drop]"); if (drop) { const id = drop.dataset.drop; if (sure !== id) { sure = id; drawSaved(uploads); const b = document.querySelector(`[data-drop="${CSS.escape(id)}"]`); if (b) b.focus(); return; } sure = ""; drop.disabled = true; try { await call(`${LIVE}/${encodeURIComponent(id)}`, { method: "DELETE" }); uploads = uploads.filter(u => u.id !== id); drawSaved(uploads); say(""); } catch (error) { say(words(error), true); } return refresh(); }
+    const see = e.target.closest("[data-see]"); if (see) return show(see.dataset.see);
+    const gone = e.target.closest("[data-drop]"); if (gone) return drop(gone.dataset.drop);
     const o = e.target.closest("[data-open]"); if (o) { const cited = o.classList.contains("cite"), id = o.dataset.open; open = open === id && !cited ? "" : id; draw(); const b = document.querySelector(`.mini[data-open="${id}"]`); if (b && cited) b.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); else if (b) b.focus(); }
   });
-  document.addEventListener("change", e => { const t = e.target; if (t.dataset.done) { t.checked ? done.add(t.dataset.done) : done.delete(t.dataset.done); keepTicks(); draw(); document.querySelector(`[data-done="${t.dataset.done}"]`).focus(); } else if (t.closest("#mineBox")) { t.checked ? mine.add(t.value) : mine.delete(t.value); draw(); document.querySelector(`#mineBox [value="${CSS.escape(t.value)}"]`).focus(); } });
+  document.addEventListener("change", e => { const t = e.target; if (t.dataset.done) { t.checked ? done.add(t.dataset.done) : done.delete(t.dataset.done); keepTicks(); draw(); document.querySelector(`[data-done="${t.dataset.done}"]`).focus(); } else if (t.closest("#wantBox")) { t.checked ? wanted.add(t.value) : wanted.delete(t.value); } else if (t.closest("#mineBox")) { t.checked ? mine.add(t.value) : mine.delete(t.value); keepChoice(); draw(); document.querySelector(`#mineBox [value="${CSS.escape(t.value)}"]`).focus(); } });
 
   call(DATA).then(got => {
     deals = (got.agreements || []).map(row => { const name = nameOf(row); return { id: row.file_id, answers: row.answers || {}, name, label: shortName(name) }; }).sort((a, b) => a.label.localeCompare(b.label));
-    $("pick").innerHTML = deals.map(d => `<option value="${esc(d.id)}">${esc(d.label)}</option>`).join(""); $("use").disabled = !deals.length; say(""); $("start").hidden = false; refresh();
+    drawWant(); say(""); $("start").hidden = false; refresh();
   }).catch(error => { console.error(error); say(words(error), true); });
 })();
