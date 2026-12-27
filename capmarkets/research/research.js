@@ -1,4 +1,4 @@
-/* Story Studio: charts, pictures and draft words from the agreements in Orion. */
+/* Research: charts, pictures and draft words from the agreements in Orion. */
 (function () {
   "use strict";
   const API = "https://api.private-credit.ai", $ = id => document.getElementById(id);
