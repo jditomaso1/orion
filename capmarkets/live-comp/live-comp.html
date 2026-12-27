@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Comp — Orion</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png"
+        href="https://raw.githubusercontent.com/jditomaso1/private-credit-marketing/main/img/favicon.png?v=2" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6GY4CQ6ZFH"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-6GY4CQ6ZFH', {
+      app_name: 'orion',
+      page_title: 'Live Comp — Orion',
+      page_path: '/capmarkets/live-comp/live-comp.html'
+    });
+  </script>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind (used by the injected sidebar) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/capmarkets/js/guard.js"></script>
+
+  <!-- Base + responsive layout (pure CSS — reflows as the window moves) -->
+  <style>
+    body{ font-family:'Poppins',sans-serif; background:#f5f6f8; margin:0; color:#172033; }
+    .mainwrap{ margin-left:256px; padding:28px 28px 48px; } .inner{ max-width:1400px; } @media (max-width:850px){ #sidebar-placeholder{ display:none; } .mainwrap{ margin-left:0; padding:16px; } }
+    [hidden]{ display:none !important; } :focus-visible{ outline:2px solid #1f5fbf; outline-offset:2px; }
+    .mainwrap h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; } .sub{ color:#52657d; font-size:13px; margin:0 0 14px; max-width:760px; }
+    .row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 14px; } .top{ display:flex; justify-content:space-between; align-items:start; gap:12px; }
+    .btn, .mainwrap select, .mainwrap input[type=search]{ font:500 12.5px Poppins,sans-serif; min-height:36px; padding:0 12px; border:1px solid #d5dde7; border-radius:8px; background:#fff; color:#172033; max-width:100%; } .btn{ cursor:pointer; } .btn:hover{ border-color:#1f5fbf; color:#1f5fbf; } .btn:disabled{ opacity:.55; } .btn.on{ background:#1f5fbf; border-color:#1f5fbf; color:#fff; } .starts{ margin:0; flex-wrap:nowrap; } .mainwrap input[type=search]{ font-weight:400; width:180px; }
+    .panel{ background:#fff; border:1px solid #e6e6e6; border-radius:14px; padding:18px 20px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,43,81,.04); min-width:0; } .panel h2{ margin:0 0 2px; font-size:17px; font-weight:600; } .panel h3{ margin:0; font-size:17px; font-weight:600; } .desc{ margin:0 0 12px; font-size:13px; color:#52657d; max-width:80ch; } .link{ color:#1f5fbf; font-weight:500; } .link:hover{ text-decoration:underline; }
+.mainwrap *{box-sizing:border-box} :root{color-scheme:light} .badge{font-size:11.5px;font-weight:500;border-radius:6px;padding:3px 8px;white-space:nowrap;justify-self:start} .good{background:#e7f8ee;color:#17623a} .fair{background:#e8f0fc;color:#1a4f9f} .loose{background:#fff3dc;color:#7a4a00} .plain{background:#f1f5f9;color:#37475a}
+.inner{margin:0} 
+.drop{border:1.5px dashed #b9c6d6;border-radius:12px;padding:34px 20px;text-align:center;background:#f8fafc} .drop h2{font-size:18px} .drop .desc{margin:4px auto 16px} .primary{background:#1f5fbf;border-color:#1f5fbf;color:#fff} .primary:hover{background:#194f9f;color:#fff}
+.promise{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:18px 0 0;font-size:13px;color:#52657d} .promise b{display:block;color:#172033;font-weight:600;margin-bottom:2px}
+.steps{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px;font-size:14px;color:#64748b} .steps li::before{content:"○";margin-right:10px} .steps .now{color:#172033;font-weight:500} .steps .now::before{content:"●";color:#1f5fbf} .steps .did::before{content:"✓";color:#17623a}
+.dealhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px 28px;align-items:center} .dealhead h2{font-size:20px;outline:none} .dealhead p{margin:2px 0 0;font-size:13px;color:#52657d} #tally{display:flex;gap:8px;flex-wrap:wrap} #tally div{border-radius:10px;padding:8px 14px;display:flex;align-items:baseline;gap:8px;font-size:12.5px} #tally strong{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 40px;align-items:start;margin:0 0 16px} .ctl .lab{font-size:12.5px;font-weight:500;margin:0 0 6px;display:block} .ctl .row{margin:0} #who{font-size:12.5px;color:#52657d}
+.cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start} .legend{display:flex;justify-content:space-between;font-size:12px;color:#52657d;margin:0}
+.term,.thead{display:grid;grid-template-columns:20px minmax(112px,1.2fr) minmax(76px,.7fr) minmax(96px,1.3fr) minmax(88px,.8fr) 100px 58px;gap:4px 12px;align-items:center;padding:11px 0;border-bottom:1px solid #e9eef4;font-size:13px} .term:last-child{border:0} .thead{font-size:12px;color:#52657d;padding:6px 0;align-items:end} .tname b{font-weight:500;display:block} .term small{color:#64748b;font-size:11.5px;display:block;font-weight:400} .own{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums} .typ{color:#37475a;font-variant-numeric:tabular-nums} .ok input,.picks input{width:16px;height:16px;accent-color:#1f5fbf;margin:0;vertical-align:middle}
+.strip{position:relative;height:22px} .strip::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#dbe3ec;border-radius:2px} .strip i{position:absolute;top:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#94a7bd;opacity:.6} .strip u{position:absolute;top:3px;width:2px;height:16px;margin-left:-1px;background:#37475a} .strip b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#1f5fbf;box-shadow:0 0 0 2px #fff} .share{height:8px;border-radius:4px;background:#e4eaf1;overflow:hidden} .share b{display:block;height:100%;background:#94a7bd}
+.mini,.cite{font:500 11.5px Poppins,sans-serif;border:1px solid #d5dde7;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;color:#1f5fbf} .cite{border:0;padding:0;text-decoration:underline;text-underline-offset:2px;background:none;font-size:inherit;font-weight:400} .term blockquote{grid-column:2/-1;margin:4px 0 2px;padding:10px 12px;background:#f8fafc;border-radius:8px;font-size:12.5px;line-height:1.6;color:#37475a}
+#memoBox{position:sticky;top:16px;margin:0 0 16px} .memohead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px} #memo h3{font-size:14px;margin:18px 0 6px} #memo ol,#memo ul{margin:0;padding:0 0 0 20px;font-size:13px} #memo li{margin:0 0 10px;line-height:1.5} #memo li b{font-weight:500;display:block} #memo li span{color:#52657d} .lead{font-size:14px;margin:0 0 8px;line-height:1.5} #memo .desc{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#52657d;margin:0 0 4px} .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px} .key u{display:inline-block;width:2px;height:12px;background:#37475a;margin-right:7px;vertical-align:-2px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 16px;font-size:13px} .picks label{cursor:pointer}
+@media (max-width:1340px){.cols{grid-template-columns:minmax(0,1fr)} #memoBox{position:static;order:-1}} @media (max-width:760px){.ctl{grid-template-columns:minmax(0,1fr)} .promise{grid-template-columns:1fr} .thead{display:none} .term{grid-template-columns:20px minmax(0,1fr) auto;} .term .own{text-align:right} .term .viz{grid-column:2/-1} .term .typ{grid-column:2} .term .badge{justify-self:end} .term .mini{grid-column:2;justify-self:start} .typ::before{content:"Typical: "} .typ small{display:inline} .ctl select{width:100%}}
+
+.mainwrap #memo ol{list-style:decimal} .mainwrap #memo ul{list-style:disc} .mainwrap h2,.mainwrap h3{font-weight:600} .primary:disabled{opacity:.55;cursor:default}
+.say{border-radius:8px;padding:10px 12px;font-size:13px;margin:0 0 14px;background:#fff3dc;color:#7a4a00} .say.bad{background:#fdeaea;color:#a3261f}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px} .way{border:1px solid #e3e9f0;border-radius:12px;padding:20px;display:flex;flex-direction:column;align-items:start;gap:4px} .way h2{font-size:16px} .way .desc{margin:0 0 12px} .way .row{margin:0;width:100%} .way select{flex:1;min-width:0} .way.over{border-color:#1f5fbf;background:#eaf2fd} .way .fine{font-size:12px;color:#52657d;margin:10px 0 0}
+.saved{list-style:none;margin:8px 0 0;padding:0} .saved li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e9eef4;font-size:13px} .saved li>div:first-child{flex:1 1 260px;min-width:0;overflow-wrap:anywhere} .saved b{font-weight:500;display:block} .saved small{color:#52657d;font-size:12px} .saved .row{margin:0}
+.flag{color:#a34c0a!important} .memotools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid #e9eef4} .memotools small{flex-basis:100%;color:#52657d;font-size:12px;line-height:1.5}
+@media (max-width:760px){.ways{grid-template-columns:minmax(0,1fr)}} @media (max-width:850px){#sidebar-placeholder{display:none} .mainwrap{margin-left:0;padding:16px}}
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar-placeholder"></div>
+  <script>
+    async function injectSidebar() {
+      const res = await fetch("/capmarkets/sidebar.html");
+      document.getElementById("sidebar-placeholder").innerHTML = await res.text();
+      window.toggleSection = function(id) {
+        const section = document.getElementById(id);
+        const icon = document.getElementById("icon-" + id);
+        if (!section || !icon) return;
+        section.classList.toggle("hidden");
+        icon.style.transform = section.classList.contains("hidden") ? "rotate(0deg)" : "rotate(90deg)";
+      };
+    }
+    injectSidebar();
+  </script>
+
+  <main class="mainwrap"><div class="inner">
+<h1>Live Comp</h1><p class="sub">Compare a new credit agreement with the deals in Orion, and get a short memo with every point tied to its clause.</p>
+<p class="say" id="say" role="status">Loading the deals…</p>
+<div id="start" hidden>
+<section class="panel"><div class="ways">
+<div class="way" id="drop"><h2>Upload a new agreement</h2><p class="desc" id="upSay">PDF, up to 30 MB. Reading takes about 4 to 9 minutes, and you can leave this page while it runs.</p><div class="row"><input type="file" id="file" accept="application/pdf,.pdf" hidden><button class="btn primary" id="choose">Choose a PDF</button></div><p class="fine" id="upFine">The text is sent to OpenAI to be read. Upload only documents you are allowed to share that way.</p></div>
+<div class="way"><h2>Use a deal already in Orion</h2><p class="desc">Compare any saved agreement with the rest. No waiting.</p><div class="row"><select id="pick" aria-label="Choose a deal"></select><button class="btn primary" id="use">Compare</button></div></div>
+</div><div class="promise"><div><b>Kept apart</b>Uploads are never added to the shared deals or to Ask Orion.</div><div><b>Yours only</b>Only you can open or delete your uploads. The PDF is not kept after reading.</div><div><b>Checked by you</b>Tick off the key terms before you rely on the memo.</div></div></section>
+<section class="panel" id="savedBox" hidden><h2>Your uploads</h2><ul class="saved" id="saved"></ul></section></div>
+<div id="result" hidden>
+<section class="panel dealhead"><div><h2 id="newName" tabindex="-1"></h2><p id="newSay"></p></div><div id="tally"></div><button class="btn" id="again">Compare another</button></section>
+<p class="say" id="missed" hidden></p>
+<div class="ctl"><div><span class="lab" id="iam">I am a</span><div class="row" id="roles" role="group" aria-labelledby="iam"></div></div><div><label class="lab" for="set">Compare with</label><div class="row"><select id="set"></select><span id="who"></span></div></div></div>
+<section class="panel" id="mineBox" hidden></section>
+<div class="cols"><section class="panel"><h2>Terms against the market</h2><p class="desc">Tick a term once you have checked it against the clause.</p><div class="key"><span><i style="background:#1f5fbf"></i>This deal</span><span><i style="background:#94a7bd"></i>Comparable deal</span><span><u></u>Typical (middle deal)</span></div>
+<div class="thead"><span></span><span>Term</span><span>This deal</span><span class="legend"><span>← looser</span><span>tighter →</span></span><span>Typical</span><span>Against market</span><span></span></div><div id="rows"></div></section>
+<section class="panel" id="memoBox"><div class="memohead"><h2>Memo</h2><span id="checked"></span></div><div id="memo"></div><div class="memotools"><button class="btn primary" id="write">Write it with AI</button><button class="btn" id="copy">Copy memo</button><small id="memoSay" role="status"></small></div></section></div></div>
+</div></main>
+
+  <script src="/capmarkets/live-comp/live-comp.js"></script>
+  <script src="/capmarkets/includes/orion-chat-loader.js"></script>
+</body>
+</html>
