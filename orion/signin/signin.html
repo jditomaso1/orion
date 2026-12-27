@@ -44,7 +44,7 @@
           ORION WORKSPACE
         </div>
         <h1 class="mt-4 text-2xl font-semibold text-gray-900">Sign in to Orion</h1>
-        <p class="text-sm text-gray-600 mt-2">We’ll email you a secure link to enter the Orion workspace.</p>
+        <p class="text-sm text-gray-600 mt-2">We’ll email you a sign-in link and a 6-digit code. Use either one.</p>
       </div>
 
       <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
@@ -56,7 +56,7 @@
 
       <button id="btn"
               class="mt-4 w-full rounded-xl bg-blue-600 text-white py-2.5 font-semibold hover:bg-blue-700 disabled:cursor-wait disabled:bg-blue-400">
-        Email me a sign-in link
+        Email me a sign-in link and code
       </button>
 
       <div id="msg" class="mt-4 text-sm" role="status" aria-live="polite"></div>
@@ -67,9 +67,9 @@
     </div>
   </main>
 
+<script src="/auth/signin-code.js"></script>
 <script>
   const API_BASE = "https://api.private-credit.ai";
-  const MAGIC_ENDPOINT = "/auth/request-link";
   const ORION_HOME = "/orion/main.html";
   const ACCESS_PAGE = "/orion/access.html";
 
@@ -91,50 +91,7 @@
     }
   })();
 
-  document.getElementById("btn").addEventListener("click", async () => {
-    const email = document.getElementById("email").value.trim();
-    const button = document.getElementById("btn");
-    const message = document.getElementById("msg");
-    message.textContent = "";
-    message.className = "mt-4 text-sm";
-
-    if (!email || !email.includes("@")) {
-      message.textContent = "Enter a valid email.";
-      message.classList.add("text-red-600");
-      return;
-    }
-
-    try {
-      button.disabled = true;
-      message.textContent = "Sending link…";
-      message.classList.add("text-gray-600");
-      const response = await fetch(`${API_BASE}${MAGIC_ENDPOINT}`, {
-        method:"POST",
-        headers:{ "Content-Type":"application/json" },
-        credentials:"include",
-        body:JSON.stringify({ email, next:requestedNext() })
-      });
-
-      if (response.status === 402) {
-        window.location.replace(ACCESS_PAGE);
-        return;
-      }
-      if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        throw new Error(detail || `Request failed (${response.status})`);
-      }
-
-      message.textContent = "Check your email for the Orion sign-in link.";
-      message.classList.remove("text-gray-600");
-      message.classList.add("text-green-700");
-    } catch (error) {
-      message.textContent = "Orion could not send the link. Please try again in a minute.";
-      message.classList.remove("text-gray-600");
-      message.classList.add("text-red-600");
-    } finally {
-      button.disabled = false;
-    }
-  });
+  SignInCode.start({ api: API_BASE, next: requestedNext, email: document.getElementById("email"), button: document.getElementById("btn"), message: document.getElementById("msg"), place: document.getElementById("msg") });
 </script>
 </body>
 </html>

@@ -92,3 +92,4 @@ html.orion-terminal .mainwrap .key i.ramp{background:linear-gradient(90deg,#1818
 html.orion-terminal #resultsTable thead tr:first-child th,html.orion-terminal #resultsTable thead tr:first-child .pin{background:#2a1a00;color:var(--amber);border-color:#6b4a14}html.orion-terminal .controls label{color:var(--dim)}html.orion-terminal .mainwrap :is(#refreshData,#detailClose){color:var(--text)}
 html.orion-terminal .card.sources h2{color:var(--amber);font-size:14px;text-transform:uppercase}html.orion-terminal main:has(#chatStream) h1+div{color:var(--dim)}
 html.orion-terminal main svg text{letter-spacing:-.045em}
+html.orion-terminal main .bg-\[\#eaf2fd\]{background:#2a1a00;color:var(--amber)}
