@@ -1,4 +1,4 @@
-/* Deal Compare: Deal Map, Matrix, Fingerprint, Similarity and Portfolio Holes.
+/* Deal Compare: Matrix, Deal Map, Fingerprint, Similarity and Portfolio Holes.
    Everything is read from the live database through /data/agreements, which
    returns the newest saved run of every agreement. Nothing here is typed in. */
 (function () {

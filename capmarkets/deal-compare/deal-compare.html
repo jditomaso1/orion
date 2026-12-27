@@ -153,8 +153,8 @@
     <div class="row"><div class="banner" id="banner" role="status">Loading live data…</div><button class="btn" id="refresh">Refresh</button></div>
 
     <nav class="tabs" role="tablist" aria-label="Deal compare views">
-      <button class="tab active" role="tab" aria-selected="true" data-view="map">DEAL MAP</button>
-      <button class="tab" role="tab" aria-selected="false" data-view="matrix">MATRIX</button>
+      <button class="tab active" role="tab" aria-selected="true" data-view="matrix">MATRIX</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="map">DEAL MAP</button>
       <button class="tab" role="tab" aria-selected="false" data-view="print">FINGERPRINT</button>
       <button class="tab" role="tab" aria-selected="false" data-view="similar">SIMILARITY</button>
       <button class="tab" role="tab" aria-selected="false" data-view="holes">PORTFOLIO HOLES</button>
@@ -167,7 +167,7 @@
       </details>
     </div>
 
-    <section id="v-map" class="view active"><div class="panel">
+    <section id="v-map" class="view"><div class="panel">
       <h2>Deal map</h2>
       <p class="desc">One bubble per agreement. Longer deals sit to the right, more expensive ones sit higher, and bigger bubbles are bigger deals. The height is the margin over the benchmark; each line up is double the one below.</p>
       <div class="key" id="mapKey"></div>
@@ -176,7 +176,7 @@
       <div id="card"></div>
     </div></section>
 
-    <section id="v-matrix" class="view"><div class="panel">
+    <section id="v-matrix" class="view active"><div class="panel">
       <h2>Matrix</h2>
       <p class="desc" id="matrixNote"></p>
       <div class="row"><label for="section">Terms to show</label><select id="section"><option value="">Key terms</option></select></div>
