@@ -1,4 +1,4 @@
-/* Deal Compare: Matrix, Deal Map, Fingerprint, Similarity and Portfolio Holes.
+/* Deal Compare: Matrix, Deal Map, Fingerprint, Similarity and Coverage.
    Everything is read from the live database through /data/agreements, which
    returns the newest saved run of every agreement. Nothing here is typed in. */
 (function () {
@@ -394,7 +394,7 @@
     $("simKey").innerHTML = `<span>${lo}</span><i class="ramp"></i><span>${hi}</span><span>${dark() ? "Brighter" : "Darker"} means more alike</span>`;
   }
 
-  /* ---------- 5. portfolio holes ---------- */
+  /* ---------- 5. coverage ---------- */
 
   const bucket = (v, list) => (v == null ? "Not stated" : list.find(x => v <= x[1])[0]);
   const SIZE = [["Under $250 million", 249999999.99], ["$250 million to $1 billion", 1e9], ["$1 billion to $5 billion", 5e9], ["Over $5 billion", Infinity]], YEARS = [["1 year or less", 1], ["1 to 3 years", 3], ["3 to 5 years", 5], ["Over 5 years", Infinity]], MARGIN = [["1% or less", 1], ["1% to 2%", 2], ["2% to 4%", 4], ["Over 4%", Infinity]];
