@@ -117,7 +117,7 @@
   }
   function bar() {
     const top = document.createElement("div"); top.className = "term-bar";
-    top.innerHTML = `<b>ORION</b><span class="term-code">${here.code}</span><form><label for="term-go">Go to</label><input id="term-go" list="term-codes" autocomplete="off" spellcheck="false" placeholder="Type a code, e.g. COMP"><datalist id="term-codes">${PAGES.map((page) => `<option value="${page.code}">${page.name}</option>`).join("")}</datalist><button>GO</button></form><span class="term-online" role="status" data-state="wait"><i></i><em>CHECKING</em></span><time></time>`;
+    top.innerHTML = `<span class="term-code">${here.code}</span><form><label for="term-go">Go to</label><input id="term-go" list="term-codes" autocomplete="off" spellcheck="false" placeholder="Type a code, e.g. COMP"><datalist id="term-codes">${PAGES.map((page) => `<option value="${page.code}">${page.name}</option>`).join("")}</datalist><button>GO</button></form><span class="term-online" role="status" data-state="wait"><i></i><em>CHECKING</em></span><time></time>`;
     const input = top.querySelector("input"), clock = top.querySelector("time");
     top.querySelector("form").addEventListener("submit", (event) => {
       event.preventDefault(); const typed = input.value.trim().toUpperCase(); if (!typed) return;
