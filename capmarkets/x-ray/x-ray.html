@@ -28,6 +28,7 @@
   <!-- Tailwind (used by the injected sidebar) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/capmarkets/js/guard.js"></script>
+  <script src="/capmarkets/includes/terminal.js"></script>
 
   <!-- Base + responsive layout (pure CSS — reflows as the window moves) -->
   <style>
@@ -54,6 +55,7 @@
     @media (max-width:600px){ .panel{ padding:14px; } .top:has(.starts){ flex-wrap:wrap; margin-bottom:12px; } #rules td:first-child{ width:110px; } .tiles{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:1100px){ #listPanel{ height:min(620px,78vh); } #detailPanel{ height:auto; } #found{ overflow:visible; } .more{ display:none; } }
   </style>
+  <link rel="stylesheet" href="/capmarkets/includes/terminal.css">
 </head>
 
 <body>
