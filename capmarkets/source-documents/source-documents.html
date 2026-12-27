@@ -71,7 +71,7 @@
   <main class="mainwrap">
 
     <h1>Source Documents</h1>
-    <p class="sub">The loans behind Capital Markets, with links to each agreement and filing on the SEC website.</p>
+    <p class="sub">The loans behind Capital Markets, with links to each agreement and filing on the SEC website, and to the PDF in our drive.</p>
 
     <section class="card sources" aria-labelledby="sources-title">
       <style>
@@ -184,13 +184,15 @@
           const amount = Number(doc.amount_outstanding);
           const filingUrl = String(doc.filing_url || "");
           const safeFiling = /^https:\/\/www\.sec\.gov\/Archives\//i.test(filingUrl);
+          const driveUrl = String(doc.drive_url || "");
+          const safeDrive = /^https:\/\/onedrive\.live\.com\?/i.test(driveUrl);
           return `<tr>
             <td class="row-head" data-label="Company / Identifier"><span class="co-name">${escapeHtml(doc.company)}</span><span class="ticker">${escapeHtml(doc.identifier)}</span></td>
             <td data-label="Security Description">${escapeHtml(doc.security_description || doc.security)}<span class="security-detail">${escapeHtml(doc.security)}</span></td>
             <td data-label="Issue Date">${escapeHtml(doc.issue_date)}</td>
             <td data-label="Maturity">${escapeHtml(doc.maturity)}</td>
             <td data-label="Amount Outstanding (USD)">${Number.isFinite(amount) ? new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:0}).format(amount) : "—"}</td>
-            <td class="documents-cell" data-label="Documents">${safeLink ? `<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener noreferrer">Agreement</a>` : "—"}${safeFiling ? `<a class="link" href="${escapeHtml(filingUrl)}" target="_blank" rel="noopener noreferrer">Filing</a>` : ""}</td>
+            <td class="documents-cell" data-label="Documents">${safeLink ? `<a class="link" href="${escapeHtml(agreementUrl)}" target="_blank" rel="noopener noreferrer">Agreement</a>` : "—"}${safeFiling ? `<a class="link" href="${escapeHtml(filingUrl)}" target="_blank" rel="noopener noreferrer">Filing</a>` : ""}${safeDrive ? `<a class="link" href="${escapeHtml(driveUrl)}" target="_blank" rel="noopener noreferrer" title="The PDF, in this deal's drive folder">Drive</a>` : ""}</td>
           </tr>`;
         }
 
