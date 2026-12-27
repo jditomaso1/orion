@@ -3,6 +3,15 @@
   window.__capitalMarketsOrionChatLoading = true;
 
   try {
+    if (!window.OrionAsk) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/capmarkets/includes/orion-ask.js";
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Ask Orion script did not load"));
+        document.head.appendChild(script);
+      });
+    }
     const response = await fetch("/capmarkets/includes/orion-chat.html", {
       cache: "no-store"
     });
