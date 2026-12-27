@@ -3,7 +3,7 @@
    the vector from Pinecone through the same gateway the Distiller uses. */
 (function () {
   "use strict";
-  const BASE = "https://api.private-credit.ai", DATA = `${BASE}/data/agreements`, VECTOR = `${BASE}/capmarkets/distiller/vector-visualization`, LINKS = "/capmarkets/data/agreement_links.json";
+  const BASE = "https://api.private-credit.ai", DATA = `${BASE}/data/agreements`, VECTOR = `${BASE}/capmarkets/distiller/vector-visualization`, LINKS = "https://api.private-credit.ai/capmarkets/agreement-links";
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
@@ -536,6 +536,6 @@
   setInterval(() => { if (!document.hidden) load(true); }, 180000);
   if (!vectorGenomeState.motion) { $("vectorGenomeMotion").textContent = "Resume motion"; $("vectorGenomeMotion").setAttribute("aria-pressed", "false"); }
   initializeVectorGenome();
-  fetch(LINKS).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; header(); }).catch(() => {});
+  fetch(LINKS, { credentials: "include" }).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; header(); }).catch(() => {});
   load();
 })();

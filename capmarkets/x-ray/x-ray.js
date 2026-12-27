@@ -4,7 +4,7 @@
    comparison with other deals, so a score never moves when deals are added. */
 (function () {
   "use strict";
-  const DATA = "https://api.private-credit.ai/data/agreements", LINKS = "/capmarkets/data/agreement_links.json", SAVED = "orion-xray-weights-2";
+  const DATA = "https://api.private-credit.ai/data/agreements", LINKS = "https://api.private-credit.ai/capmarkets/agreement-links", SAVED = "orion-xray-weights-2";
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
@@ -239,6 +239,6 @@
   $("list").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; picked = b.dataset.id; drawList(); drawDetail(); if (innerWidth < 1100) $("detailPanel").scrollIntoView({ block: "start", behavior: "smooth" }); });
   $("detail").addEventListener("click", e => { const t = e.target.closest("[data-cat]"); if (t) { open = t.dataset.cat; drawDetail(); document.querySelector(`#detail [data-cat="${open}"]`).focus(); return; } const b = e.target.closest("[data-clause]"); if (b) clause(b); });
   setInterval(() => { if (!document.hidden) load(true); }, 180000);
-  fetch(LINKS).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; drawDetail(); }).catch(() => {});
+  fetch(LINKS, { credentials: "include" }).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; drawDetail(); }).catch(() => {});
   drawRules(); drawWeights(); load();
 })();

@@ -1,7 +1,7 @@
 /* Companies: a deep dive into one agreement at a time, and the banks behind them. Reads the live database. */
 (function () {
   "use strict";
-  const API = "https://api.private-credit.ai", LINKS = "/capmarkets/data/agreement_links.json", $ = id => document.getElementById(id);
+  const API = "https://api.private-credit.ai", LINKS = "https://api.private-credit.ai/capmarkets/agreement-links", $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
   const STATES = /^(?:an? )?(?:[A-Z][a-z]+ ){1,2}(?:corporation|limited liability company|limited partnership|company)$/;
@@ -262,5 +262,5 @@
     } catch (error) { console.error(error); banner(deals.length ? "The database could not be reached just now. Showing the last data." : "The database could not be reached. Orion may be waking up; try Refresh in a moment.", true); }
     finally { busy = 0; $("refresh").disabled = false; }
   }
-  fetch(LINKS).then(x => (x.ok ? x.json() : {})).catch(() => ({})).then(found => { links = found || {}; load(); });
+  fetch(LINKS, { credentials: "include" }).then(x => (x.ok ? x.json() : {})).catch(() => ({})).then(found => { links = found || {}; load(); });
 })();

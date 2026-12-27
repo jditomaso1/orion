@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const API = "https://api.private-credit.ai/data/agreements";
-  const LINKS = "/capmarkets/data/agreement_links.json"; // file title -> SEC filing
+  const LINKS = "https://api.private-credit.ai/capmarkets/agreement-links"; // file title -> SEC filing
   const CHECK_EVERY = 180000; // three minutes
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -499,7 +499,7 @@
   $("cutCol").addEventListener("change", e => { cutCol = e.target.value; hole = null; drawHoles(); });
   $("holeMix").addEventListener("click", e => { const b = e.target.closest(".mix"); if (!b) return; const found = count(b.dataset.key, shown()).find(x => x[0] === b.dataset.value); hole = { title: `${CUTS[b.dataset.key].name}, ${b.dataset.value}`, ids: found[1].map(d => d.id) }; listHole(); $("holeList").scrollIntoView({ block: "nearest", behavior: "smooth" }); });
   $("holeGrid").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b) return; const { rows, cols, cells } = $("holeGrid").cells, i = +b.dataset.i, j = +b.dataset.j; hole = { title: `${rows[i][0]}, ${cols[j][0]}`, ids: cells[i][j].map(d => d.id) }; listHole(); });
-  fetch(LINKS).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; draw(); }).catch(() => {});
+  fetch(LINKS, { credentials: "include" }).then(r => (r.ok ? r.json() : {})).then(found => { links = found || {}; draw(); }).catch(() => {});
   let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { if (current() !== "matrix") draw(); }, 120); });
   setInterval(() => { if (!document.hidden) load(true); }, CHECK_EVERY);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && checkedAt && Date.now() - checkedAt > 60000) load(true); });

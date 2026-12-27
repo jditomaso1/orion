@@ -168,8 +168,8 @@
       </div>
 
       <script>
-        // Manifest lives at /capmarkets/data/source_docs.json
-        const MANIFEST_URL = "/capmarkets/data/source_docs.json";
+        // The list comes from the server, for approved users only
+        const MANIFEST_URL = "https://api.private-credit.ai/capmarkets/source-docs";
 
         function escapeHtml(s) {
           return String(s ?? "")
@@ -201,7 +201,7 @@
         async function loadManifest() {
           const body = document.getElementById("docsBody");
           try {
-            const res = await fetch(MANIFEST_URL, { cache: "no-store" });
+            const res = await fetch(MANIFEST_URL, { cache: "no-store", credentials: "include" });
             if (!res.ok) throw new Error(`Manifest fetch failed: ${res.status}`);
 
             const data = await res.json();
