@@ -27,7 +27,7 @@ html.orion-terminal .view-switch button{border-radius:0;color:var(--dim);font-fa
 html.orion-terminal #sidebar-placeholder aside{background:#000;border-right:1px solid var(--line)}html.orion-terminal #sidebar-placeholder aside>*{border-color:var(--line)}
 html.orion-terminal #sidebar-placeholder aside>a{padding-top:16px;padding-bottom:16px}html.orion-terminal #sidebar-placeholder aside>a span{color:#fff}
 html.orion-terminal #sidebar-placeholder nav button{color:var(--amber);font-weight:700}
-html.orion-terminal #capmarkets-menu{margin-left:0}html.orion-terminal #capmarkets-menu a{display:flex;align-items:center;gap:6px;padding:6px 12px;color:var(--text);font-size:12.5px;letter-spacing:0}
+html.orion-terminal #capmarkets-menu{margin-left:0}html.orion-terminal #capmarkets-menu a{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 20px;color:var(--text);font-size:12.5px;letter-spacing:0}
 html.orion-terminal #capmarkets-menu a:hover{background:#1c1c1c;color:#fff}html.orion-terminal #capmarkets-menu a[aria-current]{background:var(--amber);color:#000;font-weight:700}
 html.orion-terminal .term-key{display:inline;margin-left:auto;color:var(--cyan);font-size:11px;font-weight:600}html.orion-terminal a[aria-current] .term-key{color:#000}
 html.orion-terminal #sidebar-placeholder .border-t a:hover{background:#1c1c1c}
