@@ -37,8 +37,8 @@
       .mainwrap { margin-left:0; padding:16px; }
     }
 
-    h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; }
-    .sub{ color:#64748b; font-size:13px; margin:0 0 16px; max-width:800px; }
+    .mainwrap h1{ font-size:24px; margin:0 0 4px; font-weight:600; letter-spacing:-.01em; }
+    .sub{ color:#52657d; font-size:13px; margin:0 0 16px; max-width:800px; }
 
     .dbstrip{
       display:flex; align-items:center; gap:12px; flex-wrap:wrap;
@@ -58,7 +58,7 @@
     .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; max-width:1200px; }
     .stat{ background:#fff; border:1px solid #e6e6e6; border-radius:12px; padding:13px 15px; box-shadow:0 1px 4px rgba(0,43,81,.04); }
     .stat .k{ font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:700; }
-    .stat .v{ margin-top:6px; font-size:22px; font-weight:700; color:#06345b; }
+    .stat .v{ margin-top:6px; font-size:22px; font-weight:700; color:#172033; }
 
     .panel{ background:#fff; border:1px solid #e6e6e6; border-radius:14px; padding:16px 18px; margin:0 0 16px; box-shadow:0 1px 4px rgba(0,43,81,.04); max-width:1200px; }
     .panel h2{ margin:0 0 4px; font-size:15px; font-weight:700; }
@@ -77,7 +77,7 @@
     .tag{ display:inline-block; padding:2px 7px; border-radius:999px; background:#eef2f7; color:#52657d; font-size:10px; font-weight:600; white-space:nowrap; }
     .st{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:600; }
     .st.indexed{ background:#f0fdf4; color:#166534; }
-    .st.processing{ background:#eff6ff; color:#1d4ed8; }
+    .st.processing{ background:#eff6ff; color:#1f5fbf; }
     .st.failed{ background:#fef2f2; color:#b91c1c; }
     .sm{ color:#4b5f75; font-size:11.5px; line-height:1.5; max-width:340px; }
 
@@ -102,7 +102,7 @@
     .column-row{ display:flex; justify-content:space-between; gap:12px; padding:4px 0; border-top:1px solid #edf1f5; font-size:10.5px; }
     .column-type{ color:#64748b; text-align:right; }
     details{ min-width:130px; }
-    details summary{ color:#1d4ed8; cursor:pointer; font-size:10.5px; font-weight:600; }
+    details summary{ color:#1f5fbf; cursor:pointer; font-size:10.5px; font-weight:600; }
     .json{ margin:7px 0 0; max-width:420px; max-height:210px; overflow:auto; white-space:pre-wrap; word-break:break-word; font:10px/1.45 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; color:#334155; }
     .nowrap{ white-space:nowrap; }
     .empty{ padding:24px 12px; text-align:center; color:#64748b; }
@@ -114,16 +114,16 @@
     .results-wrap{ max-height:560px; }
     #resultsTable{ width:max-content; }
     #resultsTable thead th{ position:sticky; z-index:2; min-width:130px; max-width:240px; }
-    #resultsTable thead tr:first-child th{ top:0; height:30px; padding:0 10px; background:#06345b; color:#fff; vertical-align:middle; border-right:1px solid #2b5679; }
+    #resultsTable thead tr:first-child th{ top:0; height:30px; padding:0 10px; background:#1f5fbf; color:#fff; vertical-align:middle; border-right:1px solid #4a7fd0; }
     #resultsTable thead tr:first-child th span{ position:sticky; left:240px; white-space:nowrap; }
     #resultsTable thead tr:nth-child(2) th{ top:30px; }
     #resultsTable .pin{ position:sticky; left:0; z-index:1; background:#fff; width:200px; min-width:200px; max-width:200px; border-right:1px solid #dbe3ec; }
     #resultsTable thead .pin{ z-index:3; background:#fafafa; }
-    #resultsTable thead tr:first-child .pin{ background:#06345b; }
+    #resultsTable thead tr:first-child .pin{ background:#1f5fbf; }
     #resultsTable tbody td{ max-width:240px; overflow-wrap:anywhere; line-height:1.45; }
     #resultsTable td[data-field]{ cursor:pointer; }
     #resultsTable td[data-field]:hover{ background:#f3f8fc; }
-    .open-company{ border:0; background:none; padding:0; text-align:left; color:#1d4ed8; font:700 12.5px/1.4 'Poppins',sans-serif; cursor:pointer; }
+    .open-company{ border:0; background:none; padding:0; text-align:left; color:#1f5fbf; font:700 12.5px/1.4 'Poppins',sans-serif; cursor:pointer; }
     .open-company:hover{ text-decoration:underline; }
     .more{ display:block; color:#64748b; font-size:10.5px; margin-top:2px; }
     .quiet{ color:#94a3b8; }
@@ -131,15 +131,15 @@
     .detail-bar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; margin:-16px -18px 6px; padding:12px 18px; background:#fff; border-bottom:1px solid #e6e6e6; border-radius:14px 14px 0 0; }
     .detail-bar h2{ margin:0; flex:1 1 auto; min-width:0; }
     .detail-bar .refresh{ margin-left:0; white-space:nowrap; }
-    .detail-bar .back{ background:#06345b; border-color:#06345b; color:#fff; }
-    .detail-bar .back:hover{ background:#0a4678; }
-    #resultsTable td.came-from{ box-shadow:inset 0 0 0 2px #1d4ed8; }
+    .detail-bar .back{ background:#1f5fbf; border-color:#1f5fbf; color:#fff; }
+    .detail-bar .back:hover{ background:#1a4f9f; }
+    #resultsTable td.came-from{ box-shadow:inset 0 0 0 2px #1f5fbf; }
     #resultsPanel{ scroll-margin-top:12px; }
     .group-row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:22px 0 6px; }
     .group-row.end{ justify-content:flex-end; border-top:1px solid #edf1f5; padding-top:12px; }
-    .back-link{ border:0; background:none; padding:4px 0; color:#1d4ed8; font:600 11.5px 'Poppins',sans-serif; white-space:nowrap; cursor:pointer; }
+    .back-link{ border:0; background:none; padding:4px 0; color:#1f5fbf; font:600 11.5px 'Poppins',sans-serif; white-space:nowrap; cursor:pointer; }
     .back-link:hover{ text-decoration:underline; }
-    .group-head{ margin:0; font-size:13px; font-weight:700; color:#06345b; }
+    .group-head{ margin:0; font-size:13px; font-weight:700; color:#172033; }
     .answer{ display:grid; grid-template-columns:220px minmax(0,1fr); gap:6px 18px; padding:11px 0; border-top:1px solid #edf1f5; font-size:12.5px; scroll-margin-top:16px; }
     .answer.here{ background:#f3f8fc; box-shadow:0 0 0 8px #f3f8fc; }
     .answer .name{ font-weight:600; }
