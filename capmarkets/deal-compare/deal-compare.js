@@ -363,8 +363,11 @@
     }
     return groups[0] || [];
   }
-  const BLUES = [[238, 244, 251], [183, 208, 238], [104, 154, 214], [31, 95, 191], [18, 58, 122]];
-  const shade = t => { const x = Math.max(0, Math.min(1, t)) * (BLUES.length - 1), i = Math.min(BLUES.length - 2, Math.floor(x)); return `rgb(${BLUES[i].map((v, k) => Math.round(v + (BLUES[i + 1][k] - v) * (x - i))).join(",")})`; };
+  const LIGHT = [[238, 244, 251], [183, 208, 238], [104, 154, 214], [31, 95, 191], [18, 58, 122]];
+  const EMBERS = [[24, 24, 24], [74, 46, 8], [138, 84, 14], [204, 126, 28], [255, 176, 72]], dark = () => OrionView.terminal(); // the same scale, for a black page
+  const overShade = t => (dark() ? (t > 0.55 ? "rgb(0,0,0)" : "rgb(236,236,236)") : t > 0.55 ? "#fff" : "#172033");
+  addEventListener("orion-view", () => { if (checkedAt) draw(); });
+  const shade = t => { const BLUES = dark() ? EMBERS : LIGHT; const x = Math.max(0, Math.min(1, t)) * (BLUES.length - 1), i = Math.min(BLUES.length - 2, Math.floor(x)); return `rgb(${BLUES[i].map((v, k) => Math.round(v + (BLUES[i + 1][k] - v) * (x - i))).join(",")})`; };
   function drawSimilar() {
     const list = shown(), { of } = scores();
     if (list.length < 2) { $("simTop").innerHTML = "<li>Choose at least two companies.</li>"; $("simGrid").innerHTML = ""; $("simPair").innerHTML = ""; $("simDeal").innerHTML = ""; $("simWords").textContent = ""; return; }
@@ -385,10 +388,10 @@
     const lo = Math.min(...values), hi = Math.max(...values), t = v => (hi === lo ? 0.5 : (v - lo) / (hi - lo)); let out = "";
     order.forEach((a, i) => {
       out += `<text x="${left - 8}" y="${topH + (i + 0.5) * cell + 4}" text-anchor="end">${esc(cut(a.short, 24))}</text><text transform="translate(${left + (i + 0.5) * cell + 4},${topH - 8}) rotate(-60)">${esc(cut(a.short, 22))}</text>`;
-      order.forEach((b, j) => { if (i === j) { out += `<rect x="${left + j * cell + 1}" y="${topH + i * cell + 1}" width="${cell - 2}" height="${cell - 2}" fill="#eef1f5"/>`; return; } const v = of(a, b), on = simPair.includes(a.id) && simPair.includes(b.id); out += `<g class="cell" data-a="${esc(a.id)}" data-b="${esc(b.id)}"><title>${esc(a.short)} and ${esc(b.short)}: ${v}</title><rect x="${left + j * cell + 1}" y="${topH + i * cell + 1}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="${shade(t(v))}"${on ? ' stroke="#d9660a" stroke-width="3"' : ""}/><text x="${left + (j + 0.5) * cell}" y="${topH + (i + 0.5) * cell + 4}" text-anchor="middle" style="fill:${t(v) > 0.55 ? "#fff" : "#172033"};font-size:11px">${v}</text></g>`; });
+      order.forEach((b, j) => { if (i === j) { out += `<rect x="${left + j * cell + 1}" y="${topH + i * cell + 1}" width="${cell - 2}" height="${cell - 2}" fill="#eef1f5"/>`; return; } const v = of(a, b), on = simPair.includes(a.id) && simPair.includes(b.id); out += `<g class="cell" data-a="${esc(a.id)}" data-b="${esc(b.id)}"><title>${esc(a.short)} and ${esc(b.short)}: ${v}</title><rect x="${left + j * cell + 1}" y="${topH + i * cell + 1}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="${shade(t(v))}"${on ? ' stroke="#d9660a" stroke-width="3"' : ""}/><text x="${left + (j + 0.5) * cell}" y="${topH + (i + 0.5) * cell + 4}" text-anchor="middle" style="fill:${overShade(t(v))};font-size:11px">${v}</text></g>`; });
     });
     const svg = $("simGrid"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.width = W + "px"; svg.setAttribute("height", H); svg.innerHTML = out;
-    $("simKey").innerHTML = `<span>${lo}</span><i class="ramp"></i><span>${hi}</span><span>Darker means more alike</span>`;
+    $("simKey").innerHTML = `<span>${lo}</span><i class="ramp"></i><span>${hi}</span><span>${dark() ? "Brighter" : "Darker"} means more alike</span>`;
   }
 
   /* ---------- 5. portfolio holes ---------- */
@@ -423,7 +426,7 @@
     $("holeMix").innerHTML = Object.keys(CUTS).map(key => `<div><h4>${CUTS[key].name}</h4>${count(key, list).filter(([v, ds]) => ds.length || CUTS[key].want.includes(v)).map(([v, ds]) => `<button class="mix${ds.length ? "" : " none"}" data-key="${key}" data-value="${esc(v)}"${ds.length ? "" : " disabled"}><span>${esc(v)}</span><i><b style="width:${(ds.length / n) * 100}%"></b></i><strong>${ds.length}</strong></button>`).join("")}</div>`).join("");
     ["cutRow", "cutCol"].forEach((id, k) => { const now = k ? cutCol : cutRow, other = k ? cutRow : cutCol; $(id).innerHTML = Object.keys(CUTS).map(key => `<option value="${key}"${key === now ? " selected" : ""}${key === other ? " disabled" : ""}>${CUTS[key].name}</option>`).join(""); });
     const rows = count(cutRow, list).filter(([v, ds]) => ds.length || CUTS[cutRow].want.includes(v)), cols = count(cutCol, list).filter(([v, ds]) => ds.length || CUTS[cutCol].want.includes(v)), cells = rows.map(([, a]) => cols.map(([, b]) => a.filter(d => b.includes(d)))), most = Math.max(1, ...cells.flat().map(c => c.length));
-    $("holeGrid").innerHTML = `<thead><tr><th scope="col"></th>${cols.map(([v]) => `<th scope="col">${esc(v)}</th>`).join("")}</tr></thead><tbody>${rows.map(([v], i) => `<tr><th scope="row">${esc(v)}</th>${cols.map(([w], j) => { const c = cells[i][j].length, gap = !c && v !== "Not stated" && w !== "Not stated"; return `<td>${c ? `<button data-i="${i}" data-j="${j}" style="background:${shade((c / most) * 0.85)};color:${(c / most) * 0.85 > 0.55 ? "#fff" : "#172033"}">${c}</button>` : `<span class="${gap ? "empty" : "blank"}">${gap ? "None" : ""}</span>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`;
+    $("holeGrid").innerHTML = `<thead><tr><th scope="col"></th>${cols.map(([v]) => `<th scope="col">${esc(v)}</th>`).join("")}</tr></thead><tbody>${rows.map(([v], i) => `<tr><th scope="row">${esc(v)}</th>${cols.map(([w], j) => { const c = cells[i][j].length, gap = !c && v !== "Not stated" && w !== "Not stated"; return `<td>${c ? `<button data-i="${i}" data-j="${j}" style="background:${shade((c / most) * 0.85)};color:${overShade((c / most) * 0.85)}">${c}</button>` : `<span class="${gap ? "empty" : "blank"}">${gap ? "None" : ""}</span>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`;
     $("holeGrid").cells = { rows, cols, cells }; listHole();
   }
   function listHole() {

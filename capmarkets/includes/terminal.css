@@ -1,68 +1,89 @@
 /* Classic / Terminal switch, shown in both looks */
-.view-switch{position:fixed;left:16px;bottom:78px;z-index:60;display:flex;width:224px;padding:3px;border:1px solid #d5dde7;border-radius:8px;background:#fff}
-.view-switch button{flex:1;min-height:30px;border:0;border-radius:6px;background:none;color:#52657d;font:500 12px Poppins,sans-serif;cursor:pointer}
+.view-switch{display:flex;padding:3px;border:1px solid #d5dde7;border-radius:8px;background:#fff}
+.view-switch-small{display:none}
+.view-switch button{flex:1;margin:0;padding:0;width:auto;min-height:30px;border:0;border-radius:6px;background:none;color:#52657d;font:500 12px Poppins,sans-serif;cursor:pointer}
 .view-switch button[aria-pressed=true]{background:#1f5fbf;color:#fff}
 .view-switch button:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
 .term-bar,.term-key{display:none}
-@media (max-width:850px){.view-switch{left:12px;bottom:12px;width:176px;box-shadow:0 4px 14px rgba(15,23,42,.14)}}
+@media (max-width:850px){.view-switch-small{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;width:176px;box-shadow:0 4px 14px rgba(15,23,42,.14)}}
 
 /* Terminal. Everything below applies only when it is switched on. */
-html.term{--bg:#000;--box:#0b0b0b;--box2:#161616;--line:#383838;--soft:#242424;--amber:#ffa028;--text:#dcdcdc;--dim:#a0a0a0;--white:#fff;--green:#2fd07f;--red:#ff6b6b;--cyan:#6cc9ff;--yellow:#ffe14d;--mono:"IBM Plex Mono",Menlo,Consolas,monospace;color-scheme:dark;scrollbar-color:#555 #111;background:#000}
-html.term body{background:var(--bg);color:var(--text);font-family:var(--mono)}
-html.term main,html.term main *,html.term aside,html.term aside *{border-radius:0!important;box-shadow:none!important;font-family:var(--mono)!important}
-html.term ::selection{background:var(--amber);color:#000}
-html.term :focus-visible{outline:2px solid var(--yellow)!important}
+html.orion-terminal{--bg:#000;--box:#0b0b0b;--box2:#161616;--line:#383838;--soft:#242424;--amber:#ffa028;--text:#dcdcdc;--dim:#a0a0a0;--white:#fff;--green:#2fd07f;--red:#ff6b6b;--cyan:#6cc9ff;--yellow:#ffe14d;--mono:"IBM Plex Mono",Menlo,Consolas,monospace;color-scheme:dark;scrollbar-color:#555 #111;background:#000}
+html.orion-terminal body{background:var(--bg);color:var(--text);font-family:var(--mono)}
+html.orion-terminal main,html.orion-terminal main *,html.orion-terminal aside,html.orion-terminal aside *{border-radius:0!important;box-shadow:none!important;font-family:var(--mono)!important}
+html.orion-terminal ::selection{background:var(--amber);color:#000}
+html.orion-terminal :focus-visible{outline:2px solid var(--yellow)!important}
 
-html.term .term-bar{position:fixed;inset:0 0 auto 256px;z-index:55;height:38px;display:flex;align-items:center;gap:12px;padding:0 150px 0 14px;background:#000;border-bottom:1px solid var(--amber);font:500 12px var(--mono);color:var(--dim)}
+html.orion-terminal .term-bar{position:fixed;inset:0 0 auto 256px;z-index:55;height:38px;display:flex;align-items:center;gap:12px;padding:0 150px 0 14px;background:#000;border-bottom:1px solid var(--amber);font:500 12px var(--mono);color:var(--dim)}
 .term-bar b{color:#fff;letter-spacing:.06em}.term-bar .term-code{padding:2px 8px;background:var(--amber);color:#000;font-weight:700}
 .term-bar form{display:flex;flex:1;max-width:400px;margin:0}.term-bar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.term-bar input{flex:1;min-width:0;height:26px;padding:0 9px;border:1px solid var(--line);background:#141414;color:var(--yellow);font:500 12px var(--mono);text-transform:uppercase}.term-bar input::placeholder{color:#8f8f8f;text-transform:none}
-.term-bar form button{height:26px;padding:0 12px;border:0;background:#187a41;color:#fff;font:700 12px var(--mono);cursor:pointer}.term-bar time{margin-left:auto;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
+.term-bar input{flex:1;min-width:0;width:auto;min-height:0;margin:0;border-radius:0;height:26px;padding:0 9px;border:1px solid var(--line);background:#141414;color:var(--yellow);font:500 12px var(--mono);text-transform:uppercase}.term-bar input::placeholder{color:#8f8f8f;text-transform:none}
+.term-bar form button{margin:0;min-height:0;border-radius:0;height:26px;padding:0 12px;border:0;background:#187a41;color:#fff;font:700 12px var(--mono);cursor:pointer}.term-bar time{margin-left:auto;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
 
-html.term .view-switch{border-color:var(--line);border-radius:0;background:#000}
-html.term .view-switch button{border-radius:0;color:var(--dim);font-family:var(--mono)}html.term .view-switch button[aria-pressed=true]{background:var(--amber);color:#000;font-weight:700}
+html.orion-terminal .view-switch{border-color:var(--line);border-radius:0;background:#000}
+html.orion-terminal .view-switch button{border-radius:0;color:var(--dim);font-family:var(--mono)}html.orion-terminal .view-switch button[aria-pressed=true]{background:var(--amber);color:#000;font-weight:700}
 
 /* menu */
-html.term #sidebar-placeholder aside{background:#000;border-right:1px solid var(--line)}html.term #sidebar-placeholder aside>*{border-color:var(--line)}
-html.term #sidebar-placeholder aside>a{padding-top:16px;padding-bottom:16px}html.term #sidebar-placeholder aside>a span{color:#fff}
-html.term #sidebar-placeholder nav button{color:var(--amber);font-weight:700}
-html.term #capmarkets-menu{margin-left:0}html.term #capmarkets-menu a{display:flex;align-items:center;gap:6px;padding:6px 12px;color:var(--text);font-size:12.5px;letter-spacing:0}
-html.term #capmarkets-menu a:hover{background:#1c1c1c;color:#fff}html.term #capmarkets-menu a[aria-current]{background:var(--amber);color:#000;font-weight:700}
-html.term .term-key{display:inline;margin-left:auto;color:var(--cyan);font-size:11px;font-weight:600}html.term a[aria-current] .term-key{color:#000}
-html.term #sidebar-placeholder .border-t a:hover{background:#1c1c1c}
+html.orion-terminal #sidebar-placeholder aside{background:#000;border-right:1px solid var(--line)}html.orion-terminal #sidebar-placeholder aside>*{border-color:var(--line)}
+html.orion-terminal #sidebar-placeholder aside>a{padding-top:16px;padding-bottom:16px}html.orion-terminal #sidebar-placeholder aside>a span{color:#fff}
+html.orion-terminal #sidebar-placeholder nav button{color:var(--amber);font-weight:700}
+html.orion-terminal #capmarkets-menu{margin-left:0}html.orion-terminal #capmarkets-menu a{display:flex;align-items:center;gap:6px;padding:6px 12px;color:var(--text);font-size:12.5px;letter-spacing:0}
+html.orion-terminal #capmarkets-menu a:hover{background:#1c1c1c;color:#fff}html.orion-terminal #capmarkets-menu a[aria-current]{background:var(--amber);color:#000;font-weight:700}
+html.orion-terminal .term-key{display:inline;margin-left:auto;color:var(--cyan);font-size:11px;font-weight:600}html.orion-terminal a[aria-current] .term-key{color:#000}
+html.orion-terminal #sidebar-placeholder .border-t a:hover{background:#1c1c1c}
 
 /* shared page parts */
-html.term .mainwrap{padding-top:52px;padding-left:14px;padding-right:14px}html.term .inner{max-width:1600px}
-html.term .mainwrap h1{color:#fff;font-size:20px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
-html.term .mainwrap :is(.sub,.desc){color:var(--dim);font-size:12px}
-html.term .mainwrap .panel{background:var(--box);border-color:var(--line);padding:12px 14px;margin-bottom:10px}
-html.term .mainwrap .panel :is(h2,h3),html.term .mainwrap .panel summary{color:var(--amber);font-size:14px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
-html.term .mainwrap h4{color:var(--amber);font-size:12.5px}
-html.term .mainwrap .banner{background:#03170c;border-color:#1d6b41;color:var(--green)}html.term .mainwrap .banner.bad{background:#1f0f00;border-color:#8a4b00;color:var(--amber)}
-html.term .mainwrap :is(.btn,select,input[type=search]){background:#141414;border-color:#4a4a4a;color:var(--yellow);font-size:12px;min-height:32px}
-html.term .mainwrap .btn{color:var(--text)}html.term .mainwrap .btn:hover{border-color:var(--amber);color:var(--amber)}html.term .mainwrap .btn.on{background:var(--amber);border-color:var(--amber);color:#000;font-weight:700}
-html.term .mainwrap input::placeholder{color:#8f8f8f}html.term .mainwrap .link{color:var(--cyan)}
-html.term .mainwrap table th{color:var(--amber)}html.term .mainwrap :is(th,td){border-color:var(--soft)!important}
+html.orion-terminal .mainwrap{padding-top:52px;padding-left:14px;padding-right:14px}html.orion-terminal .inner{max-width:1600px}
+html.orion-terminal .mainwrap h1{color:#fff;font-size:20px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+html.orion-terminal .mainwrap :is(.sub,.desc){color:var(--dim);font-size:12px}
+html.orion-terminal .mainwrap .panel{background:var(--box);border-color:var(--line);padding:12px 14px;margin-bottom:10px}
+html.orion-terminal .mainwrap .panel :is(h2,h3),html.orion-terminal .mainwrap .panel summary{color:var(--amber);font-size:14px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+html.orion-terminal .mainwrap h4{color:var(--amber);font-size:12.5px}
+html.orion-terminal .mainwrap .banner{background:#03170c;border-color:#1d6b41;color:var(--green)}html.orion-terminal .mainwrap .banner.bad{background:#1f0f00;border-color:#8a4b00;color:var(--amber)}
+html.orion-terminal .mainwrap :is(.btn,select,input[type=search]){background:#141414;border-color:#4a4a4a;color:var(--yellow);font-size:12px;min-height:32px}
+html.orion-terminal .mainwrap .btn{color:var(--text)}html.orion-terminal .mainwrap .btn:hover{border-color:var(--amber);color:var(--amber)}html.orion-terminal .mainwrap .btn.on{background:var(--amber);border-color:var(--amber);color:#000;font-weight:700}
+html.orion-terminal .mainwrap input::placeholder{color:#8f8f8f}html.orion-terminal .mainwrap .link{color:var(--cyan)}
+html.orion-terminal .mainwrap table th{color:var(--amber)}html.orion-terminal .mainwrap :is(th,td){border-color:var(--soft)!important}
 
 /* X-Ray */
-html.term #weights input{accent-color:var(--amber)}html.term #weights output{color:var(--yellow)}
-html.term #stats{color:var(--dim)}html.term #stats b{color:var(--yellow)}html.term .head span{color:var(--dim)}
-html.term .grid2{gap:10px;margin-bottom:10px}
-html.term #list li+li{margin-top:-1px}html.term #list button{color:var(--text);border-color:var(--soft);padding:8px 10px;font-size:12px}
-html.term #list button:hover{background:#171717}html.term #list button.on{background:#2a1a00;border-color:var(--amber);position:relative}
-html.term .who b{color:#fff;font-size:13px}html.term :is(.rank,.var small){color:var(--dim)}html.term .num strong,html.term .big strong{color:var(--yellow)}
-html.term .chips i{background:#1b1b1b;color:#c9c9c9}html.term .chips .up::before{color:var(--green)}html.term .chips .down::before{color:var(--red)}
-html.term .badge{font-weight:600}html.term .badge.good{background:#06301b;color:var(--green)}html.term .badge.fair{background:#0a2740;color:var(--cyan)}html.term .badge.loose{background:#332a00;color:var(--yellow)}html.term .badge.weak{background:#3a0d0d;color:#ff8080}
-html.term .tile{background:#111;border-color:var(--line);color:var(--dim)}html.term .tile:hover{border-color:var(--amber)}html.term .tile.on{background:#2a1a00;border-color:var(--amber);color:var(--text)}html.term .tile strong{color:#fff}html.term .tile small{color:var(--dim)}
-html.term .track{background:#2c2c2c}html.term .track b{background:var(--amber)}
-html.term #found{background:#080808;border-color:var(--line)}html.term #found section+section,html.term .var{border-color:var(--soft)}html.term .var b{color:var(--text)}html.term .var>strong,html.term #found h4 span{color:var(--yellow)}
-html.term :is(.note,.var em){color:var(--amber)}html.term .mini{background:#141414;border-color:#4a4a4a;color:var(--cyan)}html.term .clause{color:#c9c9c9}
+html.orion-terminal #weights input{accent-color:var(--amber)}html.orion-terminal #weights output{color:var(--yellow)}
+html.orion-terminal #stats{color:var(--dim)}html.orion-terminal #stats b{color:var(--yellow)}html.orion-terminal .head span{color:var(--dim)}
+html.orion-terminal .grid2{gap:10px;margin-bottom:10px}
+html.orion-terminal #list li+li{margin-top:-1px}html.orion-terminal #list button{color:var(--text);border-color:var(--soft);padding:8px 10px;font-size:12px}
+html.orion-terminal #list button:hover{background:#171717}html.orion-terminal #list button.on{background:#2a1a00;border-color:var(--amber);position:relative}
+html.orion-terminal .who b{color:#fff;font-size:13px}html.orion-terminal :is(.rank,.var small){color:var(--dim)}html.orion-terminal .num strong,html.orion-terminal .big strong{color:var(--yellow)}
+html.orion-terminal .chips i{background:#1b1b1b;color:#c9c9c9}html.orion-terminal .chips .up::before{color:var(--green)}html.orion-terminal .chips .down::before{color:var(--red)}
+html.orion-terminal .badge{font-weight:600}html.orion-terminal .badge.good{background:#06301b;color:var(--green)}html.orion-terminal .badge.fair{background:#0a2740;color:var(--cyan)}html.orion-terminal .badge.loose{background:#332a00;color:var(--yellow)}html.orion-terminal .badge.weak{background:#3a0d0d;color:#ff8080}
+html.orion-terminal .tile{background:#111;border-color:var(--line);color:var(--dim)}html.orion-terminal .tile:hover{border-color:var(--amber)}html.orion-terminal .tile.on{background:#2a1a00;border-color:var(--amber);color:var(--text)}html.orion-terminal .tile strong{color:#fff}html.orion-terminal .tile small{color:var(--dim)}
+html.orion-terminal .track{background:#2c2c2c}html.orion-terminal .track b{background:var(--amber)}
+html.orion-terminal #found{background:#080808;border-color:var(--line)}html.orion-terminal #found section+section,html.orion-terminal .var{border-color:var(--soft)}html.orion-terminal .var b{color:var(--text)}html.orion-terminal .var>strong,html.orion-terminal #found h4 span{color:var(--yellow)}
+html.orion-terminal :is(.note,.var em){color:var(--amber)}html.orion-terminal .mini{background:#141414;border-color:#4a4a4a;color:var(--cyan)}html.orion-terminal .clause{color:#c9c9c9}
+
+/* utility classes used in page text */
+html.orion-terminal main :is(.text-gray-900,.text-gray-800,.text-gray-700,.text-slate-800,.text-slate-700){color:var(--text)}html.orion-terminal main :is(.text-gray-600,.text-gray-500,.text-neutral-500,.text-slate-600,.text-slate-500,.text-slate-400){color:var(--dim)}
+html.orion-terminal main :is(.bg-white,.bg-slate-50){background:var(--box)}html.orion-terminal main :is(.border,.border-t,.border-b){border-color:var(--line)}html.orion-terminal main .bg-emerald-50{background:#04200f;color:var(--green);border-color:#1d6b41}
+
+/* Home */
+html.orion-terminal main>.sub{color:var(--dim)}html.orion-terminal main.p-7{padding-top:52px;padding-left:270px;margin-left:0}html.orion-terminal main h1{color:#fff;text-transform:uppercase}html.orion-terminal main a.block:hover{border-color:var(--amber)}html.orion-terminal main a.block .font-semibold{color:var(--amber);font-size:15px;text-transform:uppercase}html.orion-terminal main a.block span{color:var(--cyan)}
+/* OrionGPT */
+html.orion-terminal #chatStream{background:#050505}html.orion-terminal main:has(#chatStream){padding-top:38px}html.orion-terminal main:has(#chatStream) .bg-\[\#f5f6f8\]{background:#000}html.orion-terminal #chatInput{color:var(--yellow)}html.orion-terminal #sendBtn{background:var(--amber);color:#000;font-weight:700}html.orion-terminal #chatStream .text-right>div{background:#2a1a00;border:1px solid var(--amber);color:#fff}
+/* Sign in */
+html.orion-terminal main input[type=email]{background:#141414;color:var(--yellow);border-color:#4a4a4a}html.orion-terminal main #btn{background:var(--amber);color:#000}
+/* Network pages */
+html.orion-terminal .header h1{font-size:20px}html.orion-terminal .content{max-width:1600px}html.orion-terminal .stat .v{color:var(--yellow)}html.orion-terminal .stat .v,html.orion-terminal .stat .k{font-family:var(--mono)}html.orion-terminal .stat .k,html.orion-terminal .control label,html.orion-terminal .views-label{color:var(--amber)}
+html.orion-terminal .plot-shell::before{opacity:.5}html.orion-terminal #plot canvas{background:transparent}html.orion-terminal .modebar-container{filter:invert(1) hue-rotate(180deg)}
 
 /* Ask Orion panel */
-html.term #cm-ask-orion-button{top:5px;padding:7px 12px;border:0;border-radius:0;box-shadow:none;background:var(--amber);color:#000;font-family:var(--mono);font-weight:700}
-html.term #cm-orion-chat-panel{background:#0b0b0b;color:var(--text);border-left:1px solid var(--amber)}html.term :is(.cm-orion-header,#cm-orion-form){background:#000;border-color:var(--line)}
-html.term :is(.cm-orion-kicker,.cm-orion-title){color:var(--amber)}html.term .cm-orion-title{color:#fff}html.term :is(.cm-orion-subtitle,#cm-orion-form>label,#cm-orion-form>p,.cm-orion-waiting){color:var(--dim)}
-html.term #cm-orion-close{background:#1c1c1c;color:var(--text)}html.term #cm-orion-chat-window{background:#050505}html.term .cm-orion-bubble{background:#111;border-color:var(--line);color:var(--text);font-size:12.5px}
-html.term .cm-orion-user-bubble{background:#2a1a00;border-color:var(--amber);color:#fff}html.term .cm-orion-composer{background:#141414;border-color:#4a4a4a}html.term #cm-orion-input{color:var(--yellow)}html.term #cm-orion-send{background:var(--amber);color:#000;font-weight:700}
-html.term .orion-tag,html.term .orion-src a{color:var(--cyan)}html.term .orion-src{border-color:var(--line);color:var(--dim)}html.term .orion-src strong{color:var(--text)}html.term .orion-src summary:hover{color:#fff}html.term .orion-how li{border-color:var(--soft)}html.term .orion-how small{color:var(--dim)}html.term .orion-how small b{color:var(--amber)}html.term .orion-score-bar{background:#2c2c2c}html.term .orion-score-bar.cited i{background:var(--amber)}
-@media (max-width:850px){html.term .term-bar{left:0;padding-right:12px;gap:8px}html.term .term-bar :is(b,time){display:none}html.term .mainwrap{padding:50px 10px 70px}html.term #cm-ask-orion-button{top:auto}}
+html.orion-terminal #cm-ask-orion-button{top:5px;padding:7px 12px;border:0;border-radius:0;box-shadow:none;background:var(--amber);color:#000;font-family:var(--mono);font-weight:700}
+html.orion-terminal #cm-orion-chat-panel{background:#0b0b0b;color:var(--text);border-left:1px solid var(--amber)}html.orion-terminal :is(.cm-orion-header,#cm-orion-form){background:#000;border-color:var(--line)}
+html.orion-terminal :is(.cm-orion-kicker,.cm-orion-title){color:var(--amber)}html.orion-terminal .cm-orion-title{color:#fff}html.orion-terminal :is(.cm-orion-subtitle,#cm-orion-form>label,#cm-orion-form>p,.cm-orion-waiting){color:var(--dim)}
+html.orion-terminal #cm-orion-close{background:#1c1c1c;color:var(--text)}html.orion-terminal #cm-orion-chat-window{background:#050505}html.orion-terminal .cm-orion-bubble{background:#111;border-color:var(--line);color:var(--text);font-size:12.5px}
+html.orion-terminal .cm-orion-user-bubble{background:#2a1a00;border-color:var(--amber);color:#fff}html.orion-terminal .cm-orion-composer{background:#141414;border-color:#4a4a4a}html.orion-terminal #cm-orion-input{color:var(--yellow)}html.orion-terminal #cm-orion-send{background:var(--amber);color:#000;font-weight:700}
+html.orion-terminal .orion-tag,html.orion-terminal .orion-src a{color:var(--cyan)}html.orion-terminal .orion-src{border-color:var(--line);color:var(--dim)}html.orion-terminal .orion-src strong{color:var(--text)}html.orion-terminal .orion-src summary:hover{color:#fff}html.orion-terminal .orion-how li{border-color:var(--soft)}html.orion-terminal .orion-how small{color:var(--dim)}html.orion-terminal .orion-how small b{color:var(--amber)}html.orion-terminal .orion-score-bar{background:#2c2c2c}html.orion-terminal .orion-score-bar.cited i{background:var(--amber)}
+@media (max-width:850px){body:has(#chatStream) .view-switch-small{bottom:96px}html.orion-terminal main.p-7{padding:52px 12px 72px}}
+@media (max-width:850px){html.orion-terminal .term-bar{left:0;padding-right:12px;gap:8px}html.orion-terminal .term-bar :is(b,time){display:none}html.orion-terminal .mainwrap{padding:50px 10px 70px}html.orion-terminal #cm-ask-orion-button{top:auto}}
+
+html.orion-terminal .mainwrap .key i.ramp{background:linear-gradient(90deg,#181818,#4a2e08,#8a540e,#cc7e1c,#ffb048)}
+html.orion-terminal #resultsTable thead tr:first-child th,html.orion-terminal #resultsTable thead tr:first-child .pin{background:#2a1a00;color:var(--amber);border-color:#6b4a14}html.orion-terminal .controls label{color:var(--dim)}html.orion-terminal .mainwrap :is(#refreshData,#detailClose){color:var(--text)}
+html.orion-terminal .card.sources h2{color:var(--amber);font-size:14px;text-transform:uppercase}html.orion-terminal main:has(#chatStream) h1+div{color:var(--dim)}
+html.orion-terminal main svg text{letter-spacing:-.045em}

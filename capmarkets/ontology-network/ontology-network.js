@@ -180,7 +180,7 @@
   }
   function join() {
     const chosen = groupOf(selected), list = selected ? (chosen ? [chosen] : []) : hits ? [] : groups;
-    ctx.strokeStyle = "#7c3aed"; ctx.globalAlpha = chosen ? 0.55 : 0.16; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = OrionView.mark("#7c3aed"); ctx.globalAlpha = chosen ? 0.55 : 0.16; ctx.lineWidth = 1; ctx.beginPath();
     list.forEach(g => g.dots.forEach(dot => companies(dot).forEach(n => { ctx.moveTo(dot.sx, dot.sy); ctx.lineTo(n.sx, n.sy); }))); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.setLineDash([2, 4]); ctx.lineCap = "round"; ctx.beginPath();
     list.forEach(g => g.dots.forEach((a, i) => g.dots.slice(i + 1).forEach(b => { ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); }))); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "butt";
@@ -195,6 +195,7 @@
     return lit;
   }
 
+  addEventListener("orion-view", () => draw());
   function draw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
 
   function paint() {
@@ -208,7 +209,7 @@
     const lit = selected ? around() : hits || (similar && groups.length ? spread(groups, new Set()) : null), scale = grow();
     // While a dot is chosen, the other dots found by Find stay half bright, so the next one can be clicked.
     const level = node => (!lit || lit.has(node) ? 2 : hits?.has(node) ? 1 : 0);
-    ctx.strokeStyle = "#475569"; ctx.lineWidth = 0.6;
+    ctx.strokeStyle = OrionView.terminal() ? "#8f8f8f" : "#475569"; ctx.lineWidth = 0.6;
     // Lines to a company are fainter than the branches, and lines at the back are fainter than those in front.
     const bands = [[], [], [], [], [], []];
     links.forEach(link => { const toCompany = link.source.kind === "company" || link.target.kind === "company", front = (link.source.near + link.target.near) / 2; bands[(toCompany ? 0 : 3) + (front > 0.6 ? 2 : front > 0.4 ? 1 : 0)].push(link); });
@@ -220,7 +221,7 @@
     if (selected) { ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2; ctx.beginPath(); near.get(selected).forEach(other => { const a = at(selected), b = at(other); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }); ctx.stroke(); }
     if (similar) join();
     [0, 1, 2].forEach(layer => DRAW_ORDER.forEach(kind => {
-      ctx.fillStyle = KINDS[kind].color;
+      ctx.fillStyle = OrionView.mark(KINDS[kind].color);
       [0, 1, 2].forEach(bright => {
         ctx.globalAlpha = lit ? [0.1, 0.5, 1][bright] : [0.38, 0.72, 1][layer]; ctx.beginPath();
         nodes.forEach(node => {
@@ -232,7 +233,7 @@
       });
     }));
     ctx.globalAlpha = 1;
-    nodes.forEach(node => { if (fresh.has(node.file_id)) { const [x, y] = at(node); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, node.r * scale + 6, 0, 6.2832); ctx.stroke(); } });
+    nodes.forEach(node => { if (fresh.has(node.file_id)) { const [x, y] = at(node); ctx.strokeStyle = OrionView.mark("#16a34a"); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, node.r * scale + 6, 0, 6.2832); ctx.stroke(); } });
     if (names || lit || hovered) label(lit, scale, width);
     if ((spinning || moving) && !document.hidden) draw();
   }
@@ -247,11 +248,11 @@
     wanted.forEach(node => {
       const [x, y] = at(node), text = short(title(node), node === hovered || node === selected ? 90 : 42), gap = node.r * scale * node.f + 5;
       if (x < 0 || x > width || y < 0 || y > canvas.clientHeight || (!lit && node !== hovered && node.kind !== "company" && node.near < 0.42)) return;
-      ctx.font = `${node.kind === "company" ? "600 13px" : "500 11.5px"} Poppins, sans-serif`;
+      ctx.font = `${node.kind === "company" ? "600 13px" : "500 11.5px"} ${OrionView.font()}`;
       const wide = ctx.measureText(text).width; let left = x + gap; if (left + wide > width - 6) left = Math.max(6, x - gap - wide);
       const box = [left - 3, y - 8, left + wide + 3, y + 8];
       if (node !== hovered && node !== selected && used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) return;
-      used.push(box); ctx.lineWidth = 4; ctx.globalAlpha = 0.9; ctx.strokeStyle = "rgba(251,252,254,.95)"; ctx.strokeText(text, left, y); ctx.fillStyle = "#172033"; ctx.globalAlpha = lit || node === hovered ? 1 : 0.45 + 0.55 * node.near; ctx.fillText(text, left, y); ctx.globalAlpha = 1;
+      used.push(box); ctx.lineWidth = 4; ctx.globalAlpha = 0.9; ctx.strokeStyle = OrionView.terminal() ? "rgba(0,0,0,.9)" : "rgba(251,252,254,.95)"; ctx.strokeText(text, left, y); ctx.fillStyle = OrionView.terminal() ? "#ffffff" : "#172033"; ctx.globalAlpha = lit || node === hovered ? 1 : 0.45 + 0.55 * node.near; ctx.fillText(text, left, y); ctx.globalAlpha = 1;
     });
   }
 

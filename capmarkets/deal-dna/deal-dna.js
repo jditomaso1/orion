@@ -304,7 +304,7 @@
     if (!resized) return;
     const { context, width, height } = resized;
     context.clearRect(0, 0, width, height);
-    context.fillStyle = "#f8fafc";
+    context.fillStyle = OrionView.terminal() ? "#111111" : "#f8fafc";
     context.fillRect(0, 0, width, height);
     const values = vectorGenomeState.values;
     if (!values.length) return;
@@ -322,11 +322,13 @@
     if (end - start < values.length) {
       const highlightX = (start / values.length) * width;
       const highlightWidth = ((end - start) / values.length) * width;
-      context.strokeStyle = "rgba(37, 99, 235, 0.85)";
+      context.strokeStyle = OrionView.terminal() ? "#ffa028" : "rgba(37, 99, 235, 0.85)";
       context.lineWidth = 2;
       context.strokeRect(highlightX + 1, 1, Math.max(1, highlightWidth - 2), height - 2);
     }
   }
+
+  addEventListener("orion-view", () => drawVectorGenomeStrip());
 
   function resetVectorGenomeView() {
     const mode = document.getElementById("vectorGenomeMode")?.value || "helix";
