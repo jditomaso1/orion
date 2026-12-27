@@ -121,11 +121,12 @@
   }
   function menu() { // short codes beside the menu names, shown only in Terminal
     const host = document.getElementById("sidebar-placeholder"); if (!host) return;
+    const active = () => { const nav = host.querySelector("aside nav"); if (!nav || host.querySelector(".term-active")) return; const box = document.createElement("div"); box.className = "term-active"; box.innerHTML = `Active page<div>${here.name}<i>${here.code}</i></div>`; nav.before(box); };
     const mark = () => host.querySelectorAll("#capmarkets-menu a").forEach((link) => {
       const page = PAGES.find((item) => item.path === link.getAttribute("href")); if (!page || link.querySelector(".term-key")) return;
       const key = document.createElement("span"); key.className = "term-key"; key.textContent = page.code; link.appendChild(key); if (page === here) link.setAttribute("aria-current", "page");
     });
-    new MutationObserver(mark).observe(host, { childList: true, subtree: true }); mark();
+    const both = () => { active(); mark(); }; new MutationObserver(both).observe(host, { childList: true, subtree: true }); both();
   }
   document.addEventListener("DOMContentLoaded", () => { bar(); toggle(); menu(); });
 })();

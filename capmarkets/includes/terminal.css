@@ -23,14 +23,18 @@ html.orion-terminal .term-bar{position:fixed;inset:0 0 auto 256px;z-index:55;hei
 html.orion-terminal .view-switch{border-color:var(--line);border-radius:0;background:#000}
 html.orion-terminal .view-switch button{border-radius:0;color:var(--dim);font-family:var(--mono)}html.orion-terminal .view-switch button[aria-pressed=true]{background:var(--amber);color:#000;font-weight:700}
 
-/* menu */
-html.orion-terminal #sidebar-placeholder aside{background:#000;border-right:1px solid var(--line)}html.orion-terminal #sidebar-placeholder aside>*{border-color:var(--line)}
-html.orion-terminal #sidebar-placeholder aside>a{padding-top:16px;padding-bottom:16px}html.orion-terminal #sidebar-placeholder aside>a span{color:#fff}
-html.orion-terminal #sidebar-placeholder nav button{color:var(--amber);font-weight:700}
-html.orion-terminal #capmarkets-menu{margin-left:0}html.orion-terminal #capmarkets-menu a{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 20px;color:var(--text);font-size:12.5px;letter-spacing:0}
-html.orion-terminal #capmarkets-menu a:hover{background:#1c1c1c;color:#fff}html.orion-terminal #capmarkets-menu a[aria-current]{background:var(--amber);color:#000;font-weight:700}
-html.orion-terminal .term-key{display:inline;margin-left:auto;color:var(--cyan);font-size:11px;font-weight:600}html.orion-terminal a[aria-current] .term-key{color:#000}
-html.orion-terminal #sidebar-placeholder .border-t a:hover{background:#1c1c1c}
+/* menu, in the style of the BBDC terminal */
+html.orion-terminal #sidebar-placeholder aside{background:#0a0a0a;border-right:1px solid var(--line)}html.orion-terminal #sidebar-placeholder aside>*{border-color:var(--line)}
+html.orion-terminal #sidebar-placeholder aside>a{justify-content:space-between;padding:17px 15px;background:var(--amber);border-bottom:1px solid #000}html.orion-terminal #sidebar-placeholder aside>a img{display:none}
+html.orion-terminal #sidebar-placeholder aside>a span{color:#000;font-size:21px;font-weight:700;letter-spacing:.05em}html.orion-terminal #sidebar-placeholder aside>a::after{content:"TERMINAL VIEW";color:#000;font:700 11px var(--mono);letter-spacing:.04em}
+.term-active{display:none}html.orion-terminal .term-active{display:block;padding:13px 14px;background:#121212;border-bottom:1px solid var(--line);font:500 11px var(--mono);color:var(--dim)}
+.term-active div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;color:#fff;font-size:13px;font-weight:700;text-transform:uppercase}.term-active i{padding:3px 6px;background:#187a41;color:#fff;font-style:normal;font-size:11px}
+html.orion-terminal #sidebar-placeholder nav{padding:10px 0 0}html.orion-terminal #sidebar-placeholder nav>div{margin:0}
+html.orion-terminal #sidebar-placeholder nav button{padding:10px 13px;border-block:1px solid var(--line);background:#161616;color:var(--amber);font-size:12.5px;font-weight:700}
+html.orion-terminal #capmarkets-menu{margin:0 0 0 13px;padding:2px 0;border-left:1px solid var(--line)}html.orion-terminal #capmarkets-menu a{display:flex;align-items:center;gap:0;padding:6px 10px 6px 12px;border-left:3px solid transparent;color:var(--text);font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none}
+html.orion-terminal #capmarkets-menu a:hover{background:#1c1c1c;color:#fff}html.orion-terminal #capmarkets-menu a[aria-current]{background:var(--amber);border-left-color:#ffe0b0;color:#000;font-weight:700}
+html.orion-terminal #capmarkets-menu a>span:not(.term-key){margin-left:8px;color:var(--dim)}html.orion-terminal #capmarkets-menu a[aria-current]>span{color:#000!important}
+html.orion-terminal .term-key{display:inline-block;order:-1;flex:0 0 46px;color:#909090;font-size:11px;font-weight:600}
 
 /* shared page parts */
 html.orion-terminal .mainwrap{padding-top:52px;padding-left:14px;padding-right:14px}html.orion-terminal .inner{max-width:1600px}
