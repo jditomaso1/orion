@@ -9,7 +9,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
   const CHECK = new Set(["not_found", "conflicting", "needs_review", "failed"]);
-  let deals = [], links = {}, raw = "", picked = "", group = "", weakFirst = true, words = "", busy = false, open = "", openFor = "";
+  let deals = [], links = {}, raw = "", picked = new URLSearchParams(location.search).get("deal") || "", group = "", weakFirst = true, words = "", busy = false, open = "", openFor = "";
   const clauses = new Map();
 
   /* ---------- names and answers (same rules as Deal Compare and Deal DNA) ---------- */
