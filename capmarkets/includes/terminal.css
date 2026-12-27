@@ -18,7 +18,8 @@ html.orion-terminal .term-bar{position:fixed;inset:0 0 auto 256px;z-index:55;hei
 .term-bar b{color:#fff;letter-spacing:.06em}.term-bar .term-code{padding:2px 8px;background:var(--amber);color:#000;font-weight:700}
 .term-bar form{display:flex;flex:1;max-width:400px;margin:0}.term-bar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .term-bar input{flex:1;min-width:0;width:auto;min-height:0;margin:0;border-radius:0;height:26px;padding:0 9px;border:1px solid var(--line);background:#141414;color:var(--yellow);font:500 12px var(--mono);text-transform:uppercase}.term-bar input::placeholder{color:#8f8f8f;text-transform:none}
-.term-bar form button{margin:0;min-height:0;border-radius:0;height:26px;padding:0 12px;border:0;background:#187a41;color:#fff;font:700 12px var(--mono);cursor:pointer}.term-bar time{margin-left:auto;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
+.term-bar form button{margin:0;min-height:0;border-radius:0;height:26px;padding:0 12px;border:0;background:#187a41;color:#fff;font:700 12px var(--mono);cursor:pointer}.term-online{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--dim);font-weight:700;white-space:nowrap}.term-online i{width:8px;height:8px;border-radius:50%;background:currentColor}.term-online em{font-style:normal}.term-online[data-state=on]{color:var(--green)}.term-online[data-state=off]{color:var(--red)}.term-online[data-state=wait]{color:var(--yellow)}
+.term-bar time{color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 html.orion-terminal .view-switch{border-color:var(--line);border-radius:0;background:#000}
 html.orion-terminal .view-switch button{border-radius:0;color:var(--dim);font-family:var(--mono)}html.orion-terminal .view-switch button[aria-pressed=true]{background:var(--amber);color:#000;font-weight:700}

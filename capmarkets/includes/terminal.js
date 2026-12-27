@@ -97,9 +97,27 @@
   }
   set(asked ? asked === "terminal" : saved() === "terminal", !!asked);
 
+  /* A real check, not a label: asks the server for this person's access, which also needs its user database. Once a minute, sooner after a miss. */
+  function online(light) {
+    let wait, busy = false;
+    const show = (state, words, more) => { light.dataset.state = state; const text = light.querySelector("em"); if (text.textContent !== words) text.textContent = words; light.title = more; };
+    async function check() {
+      clearTimeout(wait); if (busy || !isOn() || document.hidden) return; busy = true;
+      const stop = new AbortController(), late = setTimeout(() => stop.abort(), 12000), began = performance.now(); let good = false;
+      try {
+        const answer = await fetch("https://api.private-credit.ai/access/check?area=capmarkets", { credentials: "include", cache: "no-store", signal: stop.signal }), took = Math.round(performance.now() - began);
+        good = answer.ok; const at = new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York" }) + " ET";
+        if (answer.ok) show("on", "ONLINE", `The Orion server answered in ${took} ms, at ${at}`);
+        else if (answer.status === 401 || answer.status === 403) show("wait", "SIGN IN", "The Orion server is up, but you need to sign in");
+        else show("off", "OFFLINE", `The Orion server had a problem (${answer.status}), at ${at}`);
+      } catch (error) { show("off", "OFFLINE", "No answer from the Orion server. Trying again."); }
+      clearTimeout(late); busy = false; wait = setTimeout(check, good ? 60000 : 15000);
+    }
+    check(); addEventListener("orion-view", check); document.addEventListener("visibilitychange", check);
+  }
   function bar() {
     const top = document.createElement("div"); top.className = "term-bar";
-    top.innerHTML = `<b>ORION</b><span class="term-code">${here.code}</span><form><label for="term-go">Go to</label><input id="term-go" list="term-codes" autocomplete="off" spellcheck="false" placeholder="Type a code, e.g. COMP"><datalist id="term-codes">${PAGES.map((page) => `<option value="${page.code}">${page.name}</option>`).join("")}</datalist><button>GO</button></form><time></time>`;
+    top.innerHTML = `<b>ORION</b><span class="term-code">${here.code}</span><form><label for="term-go">Go to</label><input id="term-go" list="term-codes" autocomplete="off" spellcheck="false" placeholder="Type a code, e.g. COMP"><datalist id="term-codes">${PAGES.map((page) => `<option value="${page.code}">${page.name}</option>`).join("")}</datalist><button>GO</button></form><span class="term-online" role="status" data-state="wait"><i></i><em>CHECKING</em></span><time></time>`;
     const input = top.querySelector("input"), clock = top.querySelector("time");
     top.querySelector("form").addEventListener("submit", (event) => {
       event.preventDefault(); const typed = input.value.trim().toUpperCase(); if (!typed) return;
@@ -108,7 +126,7 @@
     });
     const tick = () => { clock.textContent = new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false }) + " ET"; }; tick(); setInterval(tick, 1000);
     document.addEventListener("keydown", (event) => { if (event.key === "/" && isOn() && !/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) { event.preventDefault(); input.focus(); } });
-    document.body.appendChild(top);
+    document.body.appendChild(top); online(top.querySelector(".term-online"));
   }
   function toggle() {
     const make = () => { const box = document.createElement("div"); box.className = "view-switch"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "How the site looks");
