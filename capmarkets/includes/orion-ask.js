@@ -6,7 +6,7 @@
 
   const style = document.createElement("style");
   style.textContent = `.orion-text p{margin:0 0 8px}.orion-text p:last-child,.orion-text ul:last-child{margin-bottom:0}.orion-text ul{margin:0 0 8px;padding-left:18px;list-style:disc}.orion-text li{margin:0 0 4px}.orion-tag{font-size:.82em;color:#2563eb;white-space:nowrap}
-.orion-src{margin-top:10px;padding-top:9px;border-top:1px solid #e5e7eb;color:#5b6472;font-size:11.5px;line-height:1.55}.orion-src strong{font-weight:600;color:#374151}.orion-src summary{cursor:pointer;margin-top:3px}.orion-src a{color:#2563eb;text-decoration:underline;text-underline-offset:2px}`;
+.orion-src{margin-top:10px;padding-top:9px;border-top:1px solid #e5e7eb;color:#5b6472;font-size:11.5px;line-height:1.55}.orion-src strong{font-weight:600;color:#374151}.orion-src summary{display:flex;align-items:flex-start;gap:6px;cursor:pointer;list-style:none}.orion-src summary::-webkit-details-marker{display:none}.orion-src summary:hover{color:#111827}.orion-src summary svg{flex:none;width:12px;height:12px;margin-top:3px;transition:transform .15s}.orion-src[open] summary svg{transform:rotate(90deg)}.orion-src-list{margin:6px 0 0 18px}.orion-src summary:focus-visible{outline:2px solid #2563eb;outline-offset:3px;border-radius:3px}.orion-src a{color:#2563eb;text-decoration:underline;text-underline-offset:2px}`;
   document.head.appendChild(style);
 
   /* Paragraphs, lists, bold and source tags. Everything else is shown as plain text. */
@@ -36,9 +36,9 @@
     });
     const count = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`, read = Number(result.deals_read) || 0, near = Number(result.passages_read) || 0;
     const checked = [read ? `saved answers from ${count(read, "deal")}` : "", near ? `${count(near, "passage")} of agreement text` : ""].filter(Boolean).join(" and ");
-    const lines = [...deals, ...passages], shown = lines.slice(0, 8), rest = lines.slice(8);
-    if (!lines.length && !checked) return "";
-    return `<div class="orion-src">${checked ? `<div>Checked ${checked}.</div>` : ""}${lines.length ? "<strong>Sources</strong>" : ""}${shown.join("")}${rest.length ? `<details><summary>${rest.length} more</summary>${rest.join("")}</details>` : ""}</div>`;
+    const lines = [...deals, ...passages];
+    if (!lines.length) return checked ? `<div class="orion-src">Checked ${checked}.</div>` : "";
+    return `<details class="orion-src"><summary><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${checked ? `Checked ${checked}. ` : ""}<strong>${count(lines.length, "source")}</strong></span></summary><div class="orion-src-list">${lines.join("")}</div></details>`;
   }
 
   function send(path, question, history) {
