@@ -1,4 +1,4 @@
-/* Munis Ontology: the strongest links between issuers, and how the pieces of a GO bond feed each other. */
+/* Munis Ontology: the strongest links between issuers, how the pieces of a GO bond feed each other, and which issuers are alike. */
 (() => {
   const API = "https://api.private-credit.ai/data/munis", $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -8,10 +8,11 @@
 
   /* ---- Strongest links: real names and laws first, since a shared range is a weaker tie ---- */
   const SAY = { "m:taxpayer": "a top ten taxpayer in", "m:overlap": "taxes the same property as", "m:counsel": "", "m:municipal_advisor": "advises", "m:bond_counsel": "bond counsel to", "m:underwriter_or_purchaser": "bought bonds from", "m:pension": "the pension system for", "m:law": "governs" };
-  let shared = [], names = new Map();
+  let shared = [], names = new Map(), whole = null;
   window.OrionMuniLinks = (network) => {
     names = new Map(network.deals.map((d) => [d.file_id, d.name.replace(/^(City|Town|Village|County) of /, "")])); const order = ["m:overlap", "m:taxpayer", "m:municipal_advisor", "m:bond_counsel", "m:underwriter_or_purchaser", "m:law", "m:pension"];
     if (network.deals.length < 2 || network.nodes.filter((n) => n.kind === "company").length < 2) return;
+    whole = network; if (!$("part-patterns").hidden) patterns();
     shared = network.nodes.filter((n) => n.kind === "answer" && n.where.length > 1);
     const field = (n) => n.id.split(":").slice(1, 3).join(":"), rows = network.nodes.filter((n) => n.kind === "answer" && order.includes(field(n)) && new Set(n.where.map((w) => w.deal)).size > 1);
     const best = order.flatMap((id) => rows.filter((n) => field(n) === id).sort((a, b) => b.where.length - a.where.length).slice(0, id === "m:law" || id === "m:pension" ? 1 : 2));
@@ -73,5 +74,62 @@
       <label class="pick">Issuer<select id="bondIssuer">${all.map((d) => `<option value="${esc(d.id)}">${esc(d.full)}</option>`).join("")}</select></label><div class="flow" id="flow"></div></section><div class="story" id="story"></div>`;
     $("bondIssuer").onchange = (e) => { who = e.target.value; draw(); }; draw();
   }
-  document.querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => { document.querySelectorAll("[data-part]").forEach((o) => { o.setAttribute("aria-pressed", o === b); $("part-" + o.dataset.part).hidden = o !== b; }); if (b.dataset.part === "works") works(); }));
+  /* ---- Patterns: how alike the issuers are, by law and by credit ---- */
+  // Terms with ranges are listed low to high, so the next range over counts as half a match.
+  const LAW = { "m:state": 0, "m:law": 0, "m:priority": 0, "m:remedies": 0, "m:bankruptcy": 0, "pledge_type": 0, "m:oversight": 0 };
+  const CREDIT = {
+    "m:rating": ["Aaa / AAA", "Aa1 / AA+", "Aa2 / AA", "Aa3 / AA-", "A1 / A+", "A2 / A", "A3 / A-"], "m:burden": ["Under 0.5%", "0.5% to 1%", "1% to 2%", "2% or more"], "m:limit": ["Under 5%", "5% to 15%", "15% or more"],
+    "m:reserves": ["Under 15%", "15% to 30%", "30% to 50%", "50% or more"], "m:result": 0, "m:opeb_size": 0, "m:collect": ["Under 95%", "95% to 99%", "99% or more"], "m:top10": ["Under 5%", "5% to 10%", "10% or more"],
+    "m:wealth": ["Under $200,000", "$200,000 to $300,000", "Over $300,000"], "m:household": ["Under $100,000", "$100,000 to $125,000", "Over $125,000"], "m:jobless": ["Under 3.5%", "3.5% to 5%", "5% or more"]
+  };
+  const TINT = (x) => `rgba(31,95,191,${(0.05 + 0.5 * Math.max(0, (x - 0.15) / 0.85)).toFixed(2)})`;
+  let looked = "";
+  function table() { // term -> issuer -> its answers, with the figure behind a range
+    const at = {}, title = {}, nodes = whole.nodes;
+    whole.edges.forEach(([a, b]) => [[a, b], [b, a]].forEach(([t, x]) => { if (nodes[t].kind === "term" && nodes[x].kind === "answer") { const id = nodes[t].id.slice(2); title[id] = nodes[t].label; nodes[x].where.forEach((w) => { ((at[id] ??= {})[w.deal] ??= new Map()).set(nodes[x].label, w); }); } }));
+    return { at, title };
+  }
+  function alike(at, terms, a, b) {
+    let sum = 0, n = 0;
+    for (const [id, order] of Object.entries(terms)) {
+      const x = at[id]?.[a], y = at[id]?.[b]; if (!x || !y) continue; n++;
+      if (order) { const gap = Math.abs(order.indexOf([...x.keys()][0]) - order.indexOf([...y.keys()][0])); const known = order.includes([...x.keys()][0]) && order.includes([...y.keys()][0]); sum += !known ? 0 : gap === 0 ? 1 : gap === 1 ? 0.5 : 0; }
+      else { const both = [...x.keys()].filter((k) => y.has(k)).length; sum += both / new Set([...x.keys(), ...y.keys()]).size; }
+    }
+    return n ? sum / n : 0;
+  }
+  function grid(at, terms, bar) {
+    const ids = whole.deals.map((d) => d.file_id), score = (a, b) => (a === b ? 1 : alike(at, terms, a, b)), mean = (A, B) => { let t = 0; A.forEach((a) => B.forEach((b) => (t += score(a, b)))); return t / A.length / B.length; };
+    let sets = ids.map((x) => [x]), groups = null;
+    while (sets.length > 1) { let best = [-1]; sets.forEach((A, i) => sets.slice(i + 1).forEach((B, j) => { const m = mean(A, B); if (m > best[0]) best = [m, i, i + 1 + j]; })); if (best[0] < bar && !groups) groups = sets.map((x) => [...x]); sets[best[1]] = [...sets[best[1]], ...sets[best[2]]]; sets.splice(best[2], 1); }
+    const order = (groups || sets).sort((a, b) => b.length - a.length).flat(), average = Object.fromEntries(ids.map((a) => [a, ids.filter((b) => b !== a).reduce((t, b) => t + score(a, b), 0) / (ids.length - 1)]));
+    return { order, score, groups: (groups || sets), average };
+  }
+  const and = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0] || "");
+  function patterns() {
+    const box = $("part-patterns"); if (!whole) { box.innerHTML = '<p class="placeholder">Loading patterns…</p>'; return; }
+    if (whole.deals.length < 3) { box.innerHTML = '<p class="placeholder">Patterns need at least three issuers.</p>'; return; }
+    const { at, title } = table(), law = grid(at, LAW, 0.6), credit = grid(at, CREDIT, 0.6), ids = whole.deals.map((d) => d.file_id); if (!ids.includes(looked)) looked = [...ids].sort((a, b) => law.average[a] - law.average[b])[0];
+    const card = (name, lead, g) => {
+      const low = [...ids].sort((a, b) => g.average[a] - g.average[b]), all = ids.map((x) => g.average[x]), mid = all.reduce((a, b) => a + b, 0) / all.length, gap = Math.sqrt(all.reduce((t, x) => t + (x - mid) ** 2, 0) / all.length), out = low.filter((x) => g.average[x] < mid - gap);
+      const sets = g.groups.filter((x) => x.length > 1);
+      return `<section class="panel lens"><h2>${name}</h2><p class="lead">${lead}</p>
+        <div class="heat-wrap"><table class="heat"><thead><tr><th scope="col"><span class="sr">Issuer</span></th>${g.order.map((x, i) => `<th scope="col" title="${esc(names.get(x))}">${i + 1}</th>`).join("")}</tr></thead><tbody>${g.order.map((a, i) => `<tr${a === looked ? ' class="on"' : ""}><th scope="row"><button type="button" data-look="${esc(a)}"><em>${i + 1}</em>${esc(names.get(a))}</button></th>${g.order.map((b) => { const x = g.score(a, b); return a === b ? '<td class="self"></td>' : `<td style="--t:${TINT(x)}" title="${esc(names.get(a))} and ${esc(names.get(b))}: ${Math.round(x * 100)}% alike">${Math.round(x * 100)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+        <dl class="reads"><dt>Most alike</dt><dd>${sets.length ? sets.map((x) => esc(and(x.map((i) => names.get(i))))).join("<br>") : "No clear groups"}</dd><dt>Stands apart</dt><dd>${out.length ? esc(and(out.map((x) => names.get(x)))) : "Nobody by much"}</dd></dl></section>`;
+    };
+    const others = ids.filter((x) => x !== looked), apart = (terms) => Object.keys(terms).flatMap((id) => {
+      const mine = at[id]?.[looked], theirs = others.filter((x) => at[id]?.[x]); if (theirs.length < 3) return [];
+      const tally = {}; theirs.forEach((x) => at[id][x].forEach((w, label) => (tally[label] = (tally[label] || 0) + 1)));
+      const usual = Object.entries(tally).filter(([label, n]) => n > theirs.length / 2 && !mine?.has(label)).sort((a, b) => b[1] - a[1]); if (!usual.length || (!mine && !(id in LAW))) return [];
+      const said = mine ? [...mine].map(([label, w]) => esc(label) + (terms[id] && w.item && w.item !== label ? ` <small>(${esc(w.item)})</small>` : "")).join("<br>") : '<span class="none">Not in its statement</span>';
+      return [[usual[0][1] / theirs.length, `<tr><th scope="row">${esc(title[id])}</th><td>${said}</td><td>${usual.map(([label, n]) => `${esc(label)} <small>(${n} of ${theirs.length})</small>`).join("<br>")}</td></tr>`]];
+    }).sort((a, b) => b[0] - a[0]).map((x) => x[1]).join("");
+    const part = (name, rows) => `<h3>${name}</h3>${rows ? `<table class="facts apart"><thead><tr><th scope="col">Term</th><th scope="col">${esc(names.get(looked))}</th><th scope="col">Most others</th></tr></thead><tbody>${rows}</tbody></table>` : `<p>Nothing. It matches what most others have.</p>`}`;
+    box.innerHTML = `<div class="lenses">${card("By law", "How the bonds are protected: state, governing laws, tax pledge, payment priority, remedies, bankruptcy and state oversight.", law)}${card("By credit strength", "How the issuer is doing: rating, debt, reserves, tax collections, tax base, incomes and retiree health.", credit)}</div>
+      <p class="scale">Each number is how alike two issuers are, out of 100. Stronger color means more alike. Figures in the next range over count as half a match. Terms that all issuers share are left out.</p>
+      <section class="panel lens"><label class="pick">What sets this issuer apart<select id="lookAt">${[...ids].sort((a, b) => names.get(a).localeCompare(names.get(b))).map((x) => `<option value="${esc(x)}"${x === looked ? " selected" : ""}>${esc(names.get(x))}</option>`).join("")}</select></label><div class="lenses">${`<div>${part("By law", apart(LAW))}</div><div>${part("By credit strength", apart(CREDIT))}</div>`}</div></section>`;
+    $("lookAt").onchange = (e) => { looked = e.target.value; patterns(); $("lookAt").focus(); };
+    box.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => { looked = b.dataset.look; patterns(); $("lookAt").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }));
+  }
+  document.querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => { document.querySelectorAll("[data-part]").forEach((o) => { o.setAttribute("aria-pressed", o === b); $("part-" + o.dataset.part).hidden = o !== b; }); if (b.dataset.part === "works") works(); if (b.dataset.part === "patterns") patterns(); }));
 })();
