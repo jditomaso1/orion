@@ -1,10 +1,13 @@
-/* The live ontology network. Data: GET /capmarkets/ontology-network */
+/* The live ontology network. Data: GET /capmarkets/ontology-network
+   The Munis page uses this same file with its own data: see ORION_ONTOLOGY in munis/ontology.html. */
 (function () {
-  const API = "https://api.private-credit.ai/capmarkets/ontology-network";
+  const PAGE = window.ORION_ONTOLOGY || {};
+  const ONE = PAGE.one || "deal", MANY = PAGE.many || "deals";
+  const API = PAGE.api || "https://api.private-credit.ai/capmarkets/ontology-network";
   const KINDS = {
-    company: { color: "#e11d48", size: 12, name: "Company" },
+    company: { color: "#e11d48", size: 12, name: PAGE.company || "Company" },
     topic: { color: "#ea580c", size: 8, name: "Topic" },
-    term: { color: "#eab308", size: 4.6, name: "Credit term" },
+    term: { color: "#eab308", size: 4.6, name: PAGE.term || "Credit term" },
     section: { color: "#16a34a", size: 4, name: "Section it came from" },
     answer: { color: "#2563eb", size: 2.3, name: "Answer" }
   };
@@ -17,11 +20,11 @@
   const canvas = $("plot"), ctx = canvas.getContext("2d");
 
   let network = null, nodes = [], links = [], near = new Map(), byId = new Map(), simulation = null;
-  let deal = "", topic = "", sharedOnly = false, names = true, selected = null, hits = null, hovered = null;
+  let deal = "", topic = "", sharedOnly = !!PAGE.shared, names = true, selected = null, hits = null, hovered = null;
   let yaw = 0, pitch = 0, spinning = false, center = [0, 0, 0], reach3d = 1, lastFrame = 0;
   let zoom = 1, panX = 0, panY = 0, touched = false, timer = null, epoch = 0, fresh = new Set(), queued = false;
 
-  let layout = "branches"; try { if (localStorage.getItem("orion-ontology-layout") === "circles") layout = "circles"; } catch (error) { /* private window */ }
+  let layout = "branches"; try { if (localStorage.getItem((PAGE.memory || "orion-ontology-layout")) === "circles") layout = "circles"; } catch (error) { /* private window */ }
 
   /* ---------- what to show ---------- */
 
@@ -267,13 +270,13 @@
     const box = $("nodeDetail");
     if (similar && !selected && !hits) { box.className = ""; box.innerHTML = matchList(); return; }
     if (groupOf(selected)) { box.className = ""; box.innerHTML = compare(groupOf(selected)); return; }
-    if (!selected) { box.className = "placeholder"; box.textContent = hits ? (hits.size ? `${count(hits.size)} dots match. Click one to see what it connects to.` : "Nothing matches. Try another word.") : "Click a dot to see what it is, where it came from and which deals share it."; return; }
+    if (!selected) { box.className = "placeholder"; box.textContent = hits ? (hits.size ? `${count(hits.size)} dots match. Click one to see what it connects to.` : "Nothing matches. Try another word.") : `Click a dot to see what it is, where it came from and which ${MANY} share it.`; return; }
     const around = near.get(selected), of = kind => around.filter(node => node.kind === kind).sort((a, b) => (b.where?.length || 0) - (a.where?.length || 0) || a.label.localeCompare(b.label));
     let html = `<div class="detail-title">${esc(title(selected))}</div><div class="detail-sub">${KINDS[selected.kind].name}</div>`;
     const block = (name, body) => { if (body) html += `<div class="found-head">${name}</div>${body}`; };
     if (selected.kind === "answer") {
       const deals = new Map((network.deals || []).map(d => [d.file_id, d.name]));
-      block((selected.where || []).length > 1 ? `Shared by ${selected.where.length} deals` : "Given by one deal", (selected.where || []).map(place =>
+      block((selected.where || []).length > 1 ? `Shared by ${selected.where.length} ${MANY}` : `Given by one ${ONE}`, (selected.where || []).map(place =>
         `<button class="linked" type="button" data-id="c:${esc(place.deal)}">${esc(deals.get(place.deal) || place.deal)}${place.check ? ` <span class="check-this">Double-check</span>` : ""}<br><small>${esc([place.item, place.section, place.page && `page ${place.page}`].filter(Boolean).join(" · "))}</small></button>`).join(""));
       const term = of("term")[0];
       if (term) block("Other answers to this term", linkedList(near.get(term).filter(n => n.kind === "answer" && n !== selected).sort((a, b) => (b.where?.length || 0) - (a.where?.length || 0)), 6));
@@ -281,8 +284,8 @@
       const answers = of("answer"), shared = answers.filter(node => (node.where || []).length > 1);
       if (selected.kind === "company") {
         html += `<div class="kv"><div class="k">Answers</div><div class="v">${count(answers.length)}</div>${deal ? "" : `<div class="k">Shared</div><div class="v">${count(shared.length)}</div>`}</div>`;
-        if (!deal) html += `<div class="tags"><button class="view-button" type="button" data-open="${esc(selected.file_id)}">Open this deal</button></div>`;
-        block(deal ? "Its answers" : "Shared with other deals", linkedList(deal ? answers : shared, 14));
+        if (!deal) html += `<div class="tags"><button class="view-button" type="button" data-open="${esc(selected.file_id)}">Open this ${ONE}</button></div>`;
+        block(deal ? "Its answers" : `Shared with other ${MANY}`, linkedList(deal ? answers : shared, 14));
       } else { block("Topic", linkedList(of("topic"), 3)); block("Credit terms", linkedList(of("term"), 30)); block("Answers, most shared first", linkedList(answers, 14)); }
     }
     box.className = ""; box.innerHTML = html;
@@ -300,11 +303,11 @@
     $("statLast").textContent = last?.created_at ? when(last.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
     $("statLastName").textContent = last ? last.name : "newest agreement";
     const sorted = [...deals].sort((a, b) => a.name.localeCompare(b.name));
-    $("dealFilter").innerHTML = `<option value="">All deals</option>` + sorted.map(d => `<option value="${esc(d.file_id)}">${esc(d.name)}</option>`).join(""); $("dealFilter").value = deal;
+    $("dealFilter").innerHTML = `<option value="">All ${MANY}</option>` + sorted.map(d => `<option value="${esc(d.file_id)}">${esc(d.name)}</option>`).join(""); $("dealFilter").value = deal;
     const topics = network.nodes.filter(n => n.kind === "topic").map(n => n.label).sort();
     if (topic && !topics.includes(topic)) topic = "";
     $("topicFilter").innerHTML = `<option value="">All topics</option>` + topics.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(""); $("topicFilter").value = topic;
-    $("dealList").innerHTML = deals.length ? deals.slice(0, 12).map(d => `<button class="deal" type="button" data-open="${esc(d.file_id)}" style="--deal-color:${fresh.has(d.file_id) ? "#16a34a" : KINDS.company.color}"><div class="deal-name">${esc(d.name)}${fresh.has(d.file_id) ? " · just added" : ""}</div><div class="deal-meta">${d.created_at ? esc(when(d.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : ""}</div></button>`).join("") + (deals.length > 12 ? `<div class="placeholder">+${count(deals.length - 12)} more in the Deal menu</div>` : "") : `<div class="placeholder">No agreements have been read yet. Run one on the Distiller page.</div>`;
+    $("dealList").innerHTML = deals.length ? deals.slice(0, 12).map(d => `<button class="deal" type="button" data-open="${esc(d.file_id)}" style="--deal-color:${fresh.has(d.file_id) ? "#16a34a" : KINDS.company.color}"><div class="deal-name">${esc(d.name)}${fresh.has(d.file_id) ? " · just added" : ""}</div><div class="deal-meta">${d.created_at ? esc(when(d.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) : ""}</div></button>`).join("") + (deals.length > 12 ? `<div class="placeholder">+${count(deals.length - 12)} more in the menu</div>` : "") : `<div class="placeholder">No agreements have been read yet. Run one on the Distiller page.</div>`;
     const source = network.source || {}; $("sourceNote").innerHTML = `<strong>${esc(source.database)}</strong><br>${esc((source.tables || []).join(" · "))}`;
     const used = new Set(network.nodes.map(n => n.kind)); $("legend").innerHTML = Object.entries(KINDS).filter(([kind]) => used.has(kind)).map(([, k]) => `<span class="legend-item"><i class="legend-dot" style="background:${k.color}"></i>${k.name}</span>`).join("");
   }
@@ -318,8 +321,8 @@
     const chosen = selected?.id, gentle = choose();
     selected = chosen ? byId.get(chosen) || null : null; hovered = null; gather(); find(true);
     const name = (network.deals || []).find(d => d.file_id === deal)?.name;
-    $("mapTitle").textContent = [deal ? name || "One deal" : "All deals", topic].filter(Boolean).join(" · ");
-    $("mapSubtitle").textContent = deal ? "One deal, with the section each answer came from." : "Click a dot to light up everything it connects to.";
+    $("mapTitle").textContent = [deal ? name || "One deal" : `All ${MANY}`, topic].filter(Boolean).join(" · ");
+    $("mapSubtitle").textContent = deal ? `One ${ONE}, with the section each answer came from.` : "Click a dot to light up everything it connects to.";
     const message = $("plotMessage"), empty = !nodes.length; message.textContent = empty ? "No agreements have been read yet." : ""; message.classList.toggle("show", empty);
     canvas.setAttribute("aria-label", `Network of ${nodes.length} dots and ${links.length} lines for ${$("mapTitle").textContent}`);
     detail(); if (!empty) settle(refreshing || gentle); else { halt(); draw(); }
@@ -339,7 +342,7 @@
       const before = network && new Map((network.deals || []).map(d => [d.file_id, d.created_at]));
       const added = before ? (result.deals || []).filter(d => before.get(d.file_id) !== d.created_at) : [];
       if (added.length) fresh = new Set(added.map(d => d.file_id));
-      network = result; summary(); show(quiet); status(added.length ? `Added ${added.map(d => d.name).join(", ")}` : "");
+      network = result; PAGE.ready?.(network); summary(); show(quiet); status(added.length ? `Added ${added.map(d => d.name).join(", ")}` : "");
     } catch (error) {
       if (mine !== epoch) return; console.error(error);
       $("status").innerHTML = `<span class="error">${esc(error.message)}. ${network ? "Showing the last version." : "Orion may be waking up; try Refresh network."}</span>`;
@@ -377,7 +380,7 @@
   canvas.addEventListener("pointerleave", () => { if (hovered && !drag) { hovered = null; draw(); } });
   canvas.addEventListener("wheel", event => { event.preventDefault(); const box = canvas.getBoundingClientRect(); zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)), event.clientX - box.left, event.clientY - box.top); }, { passive: false });
   canvas.addEventListener("keydown", event => { const step = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[event.key]; if (step) { event.preventDefault(); yaw += step[0]; pitch = Math.max(-1.45, Math.min(1.45, pitch + step[1])); draw(); } else if (event.key === "+" || event.key === "=") zoomBy(1.3); else if (event.key === "-") zoomBy(1 / 1.3); else if (event.key === "Escape" && selected) pick(null); });
-  document.querySelector(".side").addEventListener("click", event => { if (event.target.closest("[data-matches]")) { pick(null); return; } const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
+  document.querySelector(".layout").addEventListener("click", event => { if (event.target.closest("[data-matches]")) { pick(null); return; } const openDeal = event.target.closest("[data-open]"), dot = event.target.closest("[data-id]"); if (openDeal) open(openDeal.dataset.open); else if (dot && byId.has(dot.dataset.id)) { selected = null; pick(byId.get(dot.dataset.id)); } });
   $("dealFilter").addEventListener("change", event => open(event.target.value));
   $("topicFilter").addEventListener("change", event => { topic = event.target.value; selected = null; touched = false; show(false); status(); });
   $("find").addEventListener("input", () => find());
@@ -386,14 +389,14 @@
   const markLayout = () => document.querySelectorAll("[data-layout]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
   document.querySelectorAll("[data-layout]").forEach(button => button.addEventListener("click", () => {
     if (button.dataset.layout === layout) return;
-    layout = button.dataset.layout; markLayout(); try { localStorage.setItem("orion-ontology-layout", layout); } catch (error) { /* private window */ }
+    layout = button.dataset.layout; markLayout(); try { localStorage.setItem((PAGE.memory || "orion-ontology-layout"), layout); } catch (error) { /* private window */ }
     touched = false; nodes.forEach(node => { delete node.x; delete node.y; delete node.vx; delete node.vy; }); if (network && nodes.length) { nodes = []; show(false); status(); }
   }));
   markLayout();
   $("namesBtn").addEventListener("click", () => { names = !names; $("namesBtn").setAttribute("aria-pressed", String(names)); $("namesBtn").textContent = `Names: ${names ? "On" : "Off"}`; draw(); });
   canvas.addEventListener("contextmenu", event => event.preventDefault());
   $("spinBtn").addEventListener("click", () => { spinning = !spinning; $("spinBtn").setAttribute("aria-pressed", String(spinning)); $("spinBtn").textContent = `Auto rotate: ${spinning ? "On" : "Off"}`; lastFrame = performance.now(); draw(); });
-  $("similarBtn").addEventListener("click", () => { similar = !similar; $("similarBtn").setAttribute("aria-pressed", String(similar)); $("similarBtn").textContent = `Similar answers: ${similar ? "On" : "Off"}`; selected = null; if (similar) { hits = null; $("find").value = ""; } detail(); draw(); });
+  $("similarBtn")?.addEventListener("click", () => { similar = !similar; $("similarBtn").setAttribute("aria-pressed", String(similar)); $("similarBtn").textContent = `Similar answers: ${similar ? "On" : "Off"}`; selected = null; if (similar) { hits = null; $("find").value = ""; } detail(); draw(); });
   $("zoomIn").addEventListener("click", () => zoomBy(1.4)); $("zoomOut").addEventListener("click", () => zoomBy(1 / 1.4));
   $("resetBtn").addEventListener("click", () => { touched = false; yaw = pitch = 0; selected = null; hits = null; $("find").value = ""; detail(); fit(); draw(); });
   $("refreshBtn").addEventListener("click", () => load()); $("autoRefresh").addEventListener("change", configure);

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ontology — Munis — Orion</title>
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/jditomaso1/private-credit-marketing/main/img/favicon.png?v=2" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/capmarkets/js/guard.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-dispatch@3.0.1/dist/d3-dispatch.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-quadtree@3.0.1/dist/d3-quadtree.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-timer@3.0.1/dist/d3-timer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-binarytree@1.0.2/dist/d3-binarytree.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-octree@1.0.2/dist/d3-octree.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-force-3d@3.0.5/dist/d3-force-3d.min.js"></script>
+  <style>
+    *{box-sizing:border-box}body{font-family:Poppins,sans-serif;background:#f5f6f8;margin:0;color:#172033}.mainwrap{margin-left:256px;padding:27px 28px 44px}.content{max-width:1450px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.header h1{font-size:24px;line-height:1.5;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}.subtitle{font-size:13px;color:#52657d;margin:0;max-width:760px}.live{display:inline-flex;align-items:center;gap:7px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:650;white-space:nowrap}.live i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.12)}
+    .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{background:#fff;border:1px solid #e5e9ef;border-radius:12px;padding:13px 14px;box-shadow:0 1px 4px rgba(0,43,81,.035)}.stat .k{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:650}.stat .v{font:650 22px/1.25 Poppins;margin-top:4px}.stat .note{font-size:9px;color:#94a3b8;margin-top:2px}
+    .toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #e5e9ef;border-radius:13px;padding:12px 14px;margin-bottom:14px}.control{min-width:190px}.control label{display:block;font-size:9px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:5px}.control select{width:100%;border:1px solid #dbe2ea;border-radius:8px;background:#fff;padding:8px 30px 8px 9px;font:11px Poppins,sans-serif;color:#263449}.toolbar .spacer{flex:1}.refresh,.view-button{border:1px solid #dbe2ea;border-radius:8px;padding:9px 12px;background:#fff;color:#334155;font:650 10.5px Poppins;cursor:pointer;white-space:nowrap}.refresh{border-color:#1f5fbf;background:#1f5fbf;color:#fff}.refresh:disabled,.view-button:disabled{opacity:.45;cursor:not-allowed}.view-button[aria-pressed="true"]{border-color:#93c5fd;background:#eff6ff;color:#1f5fbf}.check{display:flex;align-items:center;gap:6px;font-size:10px;color:#52657d;white-space:nowrap;padding-bottom:8px}.check input{accent-color:#1f5fbf}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px}.panel{background:#fff;border:1px solid #e5e9ef;border-radius:14px;box-shadow:0 1px 4px rgba(0,43,81,.035)}.map-panel{padding:14px}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:9px}.panel-head h2{font-size:14px;font-weight:700;margin:0}.panel-head p{font-size:10px;color:#64748b;margin:3px 0 0}.status{font-size:9.5px;color:#64748b;text-align:right}.plot-shell{position:relative;border:1px solid #e9edf2;border-radius:11px;background:#fbfcfe;overflow:hidden}.plot-shell::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#eef2f7 1px,transparent 1px),linear-gradient(90deg,#eef2f7 1px,transparent 1px);background-size:44px 44px;opacity:.48;pointer-events:none}#plot{display:block;width:100%;height:720px;position:relative;cursor:grab;touch-action:none}.plot-message{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:#64748b;font-size:12px;z-index:3}.plot-message.show{display:flex}
+    .map-help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:9px}.gesture-help{font-size:9.5px;color:#64748b}.gesture-help strong{color:#334155;font-weight:650}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:9.5px;color:#52657d}.legend-item{display:flex;align-items:center;gap:5px}.legend-dot{width:8px;height:8px;border-radius:50%}
+    .side{display:flex;flex-direction:column;gap:14px}.side .panel{padding:15px}.side h3{font-size:12px;font-weight:700;margin:0 0 9px}.placeholder{font-size:10.5px;color:#64748b;line-height:1.6}.detail-title{font-size:12px;font-weight:650;margin-bottom:2px}.detail-sub{font-size:9.5px;color:#64748b;word-break:break-word}.kv{display:grid;grid-template-columns:82px 1fr;gap:7px 9px;margin-top:12px;font-size:9.5px}.kv .k{color:#94a3b8}.kv .v{color:#334155;word-break:break-word}.preview{margin-top:12px;padding:10px;border-radius:9px;background:#f8fafc;border:1px solid #eef2f7;font-size:9.5px;line-height:1.55;color:#475569;max-height:150px;overflow:auto}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.tag{padding:3px 6px;border-radius:999px;background:#eff6ff;color:#1f5fbf;font-size:8.5px;font-weight:600}
+    .deal-list{display:flex;flex-direction:column;gap:8px}.deal{border-left:3px solid var(--deal-color);padding:7px 8px;background:#fafbfc;border-radius:0 8px 8px 0}.deal-name{font-size:10.5px;font-weight:650}.deal-meta{font-size:9px;color:#64748b;margin-top:3px}.source-note{font-size:9.5px;color:#64748b;line-height:1.6}.source-note strong{color:#334155}.method{margin-top:14px;padding:11px 13px;background:#fff;border:1px solid #e5e9ef;border-radius:12px;color:#64748b;font-size:9.5px;line-height:1.55}.error{color:#b91c1c}
+    @media(max-width:1050px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}#plot{height:560px}}
+    @media(max-width:850px){#sidebar-placeholder{display:none}.mainwrap{margin-left:0;padding:18px}.header{display:block}.live{margin-top:10px}.stats{grid-template-columns:repeat(2,1fr)}.side{grid-template-columns:1fr}.control{width:100%}.toolbar .spacer{display:none}#plot{height:500px}}
+    .found-head{font-size:10.5px;font-weight:700;margin:12px 0 2px}.found{padding:6px 0;border-top:1px solid #eef1f5;font-size:10.5px;line-height:1.5}.found .k{color:#64748b}.found .v{overflow-wrap:anywhere}.check-this{background:#fff7ed;color:#a34c0a;border:1px solid #fed7aa;border-radius:6px;padding:0 5px;font-size:9px;font-weight:600;white-space:nowrap}
+    .control input{width:100%;border:1px solid #dbe2ea;border-radius:8px;background:#fff;padding:8px 9px;font:11px Poppins,sans-serif;color:#263449}
+    .control.views{flex:0 0 auto;min-width:0}.views-label{display:block;color:#64748b;font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}.view-pair{display:flex}.view-pair .view-button:first-child{border-radius:8px 0 0 8px}.view-pair .view-button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+    .linked{display:block;width:100%;text-align:left;padding:5px 0;border:0;border-top:1px solid #eef1f5;background:none;font:10.5px/1.5 Poppins,sans-serif;color:#334155;cursor:pointer;overflow-wrap:anywhere}.linked:hover{color:#1f5fbf}.linked small{color:#94a3b8;font-size:9.5px}
+    .deal{display:block;width:100%;border-top:0;border-right:0;border-bottom:0;text-align:left;font-family:inherit;cursor:pointer}.deal:hover{background:#f1f5f9}
+    button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+    [hidden]{display:none!important}.switch{display:flex;gap:5px;margin:0 0 14px;padding:6px;background:#fff;border:1px solid #e6e6e6;border-radius:13px;overflow:auto}.switch button{border:0;background:transparent;color:#52657d;border-radius:9px;padding:9px 15px;font:600 11.5px Poppins,sans-serif;white-space:nowrap;cursor:pointer}.switch button:hover{color:#1f5fbf}.switch button[aria-pressed="true"]{background:#1f5fbf;color:#fff}
+    .phone{display:none;gap:4px;background:#eef1f5;border-radius:8px;padding:4px;margin:0 0 16px}.phone a{flex:1;text-align:center;padding:10px;border-radius:6px;font-size:13px;font-weight:600;color:#52657d;text-decoration:none}.phone .on{background:#1f5fbf;color:#fff}@media(max-width:850px){.phone{display:flex}}html:not([data-markets="both"]) .market-choice{display:none!important}
+    .works{padding:18px 20px;margin-bottom:14px}.works h2{font-size:17px;font-weight:600;margin:0 0 4px}.works p.lead{font-size:13px;color:#52657d;margin:0 0 14px;max-width:85ch}.works .pick{display:grid;gap:4px;font-size:12.5px;color:#52657d;margin:0 0 16px;max-width:300px}.works select{font:500 13px Poppins,sans-serif;min-height:38px;padding:0 28px 0 12px;border:1px solid #d5dde7;border-radius:8px;background:#fff;color:#172033}
+    .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:46px;row-gap:46px}.piece{position:relative;text-align:left;border:1px solid #d5dde7;border-radius:12px;background:#fff;padding:12px 13px;font-family:Poppins,sans-serif;color:#172033;cursor:pointer;min-width:0}.piece:hover{border-color:#1f5fbf}.piece.main{background:#eaf2fd;border-color:#b9d2f3}.piece[aria-pressed="true"]{border-color:#1f5fbf;box-shadow:0 0 0 2px #1f5fbf}.piece b{display:block;font-size:12px;font-weight:600;color:#52657d}.piece strong{display:block;font-size:16px;font-weight:600;line-height:1.3;margin:3px 0 2px;overflow-wrap:anywhere}.piece span{display:block;font-size:11.5px;color:#52657d;line-height:1.4}
+    .piece i{position:absolute;font:500 11px/1.2 Poppins,sans-serif;color:#52657d;pointer-events:none}.piece i::after{content:"";position:absolute;border:5px solid transparent}
+    .piece i.right{left:100%;top:50%;width:46px;height:1px;background:#7c8da3}.piece i.right u{position:absolute;left:0;right:0;bottom:5px;text-align:center;text-decoration:none}.piece i.right::after{right:-1px;top:-5px;border-left-color:#7c8da3;border-right:0}
+    .piece i.down,.piece i.up{left:50%;width:1px;height:46px;background:#7c8da3}.piece i.down{top:100%}.piece i.up{bottom:100%}.piece i.down u,.piece i.up u{position:absolute;left:8px;top:50%;transform:translateY(-50%);text-decoration:none;white-space:nowrap}.piece i.down::after{left:-4.5px;bottom:-1px;border-top-color:#7c8da3;border-bottom:0}.piece i.up::after{left:-4.5px;top:-1px;border-bottom-color:#7c8da3;border-top:0}
+    .story{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:14px}.story .panel{padding:18px 20px}.story h3{font-size:15px;font-weight:600;margin:0 0 4px}.story p{font-size:13px;color:#52657d;margin:0 0 12px;max-width:70ch}.facts{width:100%;border-collapse:collapse;font-size:13px}.facts th,.facts td{text-align:left;vertical-align:top;padding:9px 8px 9px 0;border-top:1px solid #eef2f6;line-height:1.45}.facts th{width:36%;font-weight:500;color:#52657d}.facts td:last-child{white-space:nowrap;color:#52657d;font-size:12px;padding-right:0}.facts a{color:#1f5fbf}
+    .layout{align-items:start}.links-title{font-size:14px;font-weight:700;margin:18px 0 2px}.links-note{font-size:11.5px;color:#52657d;margin:0 0 8px}#strongest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(max-width:1200px){#strongest{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#strongest{grid-template-columns:1fr}}
+    .strong{display:block;width:100%;text-align:left;border:1px solid #e5e9ef;border-radius:9px;background:#fafbfd;padding:9px 11px;font:500 11.5px/1.45 Poppins,sans-serif;color:#1f2d3d;cursor:pointer}.strong:hover{color:#1f5fbf;border-color:#1f5fbf}.strong small{display:block;font-size:10.5px;font-weight:400;color:#52657d}
+    @media(max-width:1180px){.flow{column-gap:34px}.piece i.right{width:34px}.piece i.right u{display:none}}@media(max-width:1000px){.flow{display:flex;flex-direction:column;gap:10px}.piece i{position:static!important;display:block;width:auto!important;height:auto!important;background:none!important;margin-top:4px}.piece i::after{display:none}.piece i u,.piece i.right u{display:inline!important;position:static!important;transform:none!important}.piece i::before{content:"→ "}.piece i u::after{content:" " attr(data-to)}.story{grid-template-columns:1fr}}
+  </style>
+<link rel="stylesheet" href="/capmarkets/includes/terminal.css">
+<script src="/capmarkets/includes/terminal.js"></script>
+</head>
+<body>
+  <div id="sidebar-placeholder"></div>
+  <script>
+    (async function(){try{const response=await fetch("/capmarkets/munis/sidebar.html");document.getElementById("sidebar-placeholder").innerHTML=await response.text();window.toggleSection=function(id){const section=document.getElementById(id),icon=document.getElementById("icon-"+id);if(!section||!icon)return;section.classList.toggle("hidden");icon.style.transform=section.classList.contains("hidden")?"rotate(0deg)":"rotate(90deg)"}}catch(error){console.error("Navigation unavailable",error)}})();
+  </script>
+
+  <main class="mainwrap"><div class="content">
+    <nav class="phone market-choice" aria-label="Market"><a href="/capmarkets/index.html">Corporates</a><a class="on" aria-current="true" href="/capmarkets/munis/deal-compare.html">Munis</a></nav>
+    <header class="header">
+      <div><h1>Ontology</h1><p class="subtitle">How the pieces of a municipal bond fit together, and what one city, town or village shares with another.</p></div>
+      <span class="live"><i></i>LIVE DATA</span>
+    </header>
+
+    <div class="switch" role="group" aria-label="View"><button type="button" aria-pressed="true" data-part="shared">What they share</button><button type="button" aria-pressed="false" data-part="works">How a bond works</button></div>
+    <div id="part-shared">
+    <section class="stats" aria-label="Network summary">
+      <div class="stat"><div class="k">Issuers</div><div class="v" id="statDeals">—</div><div class="note">statements read</div></div>
+      <div class="stat"><div class="k">Terms</div><div class="v" id="statTerms">—</div><div class="note">with an answer</div></div>
+      <div class="stat"><div class="k">Answers</div><div class="v" id="statAnswers">—</div><div class="note">different answers</div></div>
+      <div class="stat"><div class="k">Shared Answers</div><div class="v" id="statShared">—</div><div class="note">given by two or more issuers</div></div>
+      <div class="stat"><div class="k">Last Added</div><div class="v" id="statLast">—</div><div class="note" id="statLastName">newest statement</div></div>
+    </section>
+
+    <section class="toolbar" aria-label="Network controls">
+      <div class="control"><label for="dealFilter">Issuer</label><select id="dealFilter"><option value="">All issuers</option></select></div>
+      <div class="control"><label for="topicFilter">Topic</label><select id="topicFilter"><option value="">All topics</option></select></div>
+      <div class="control"><label for="find">Find</label><input id="find" type="search" placeholder="Try Westchester or levy" autocomplete="off"></div>
+      <div class="control views" role="group" aria-label="View"><span class="views-label">View</span><div class="view-pair"><button class="view-button" type="button" data-layout="branches" aria-pressed="true" title="Grouped by topic">Topic</button><button class="view-button" type="button" data-layout="circles" aria-pressed="false" title="Grouped by issuer">Issuer</button></div></div>
+      <div class="spacer"></div>
+      <button class="view-button" id="sharedBtn" type="button" aria-pressed="true">Shared answers only: On</button>
+      <button class="view-button" id="namesBtn" type="button" aria-pressed="true">Names: On</button>
+      <button class="view-button" id="spinBtn" type="button" aria-pressed="false">Auto rotate: Off</button>
+      <button class="view-button" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+      <button class="view-button" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+      <button class="view-button" id="resetBtn" type="button">Reset view</button>
+      <label class="check"><input id="autoRefresh" type="checkbox" checked> Refresh every 60 seconds</label>
+      <button class="refresh" id="refreshBtn" type="button">Refresh network</button>
+    </section>
+
+    <div class="layout">
+      <section class="panel map-panel">
+        <div class="panel-head"><div><h2 id="mapTitle">All deals</h2><p id="mapSubtitle">Click a dot to light up everything it connects to.</p></div><div class="status" id="status" aria-live="polite">Loading live network…</div></div>
+        <div class="plot-shell"><canvas id="plot" tabindex="0" role="img" aria-label="Network of issuers, topics, terms and answers"></canvas><div id="plotMessage" class="plot-message"></div></div>
+        <div class="map-help"><div class="gesture-help"><strong>Drag</strong> rotate · <strong>Shift + drag</strong> move · <strong>scroll</strong> zoom · <strong>click</strong> light up</div><div class="legend" id="legend"></div></div>
+        <h3 class="links-title">Strongest links</h3><p class="links-note">Real names shared by two or more issuers. Click one to light it up.</p><div id="strongest"><div class="placeholder">Loading links…</div></div>
+      </section>
+
+      <aside class="side">
+        <section class="panel"><h3>Selected dot</h3><div id="nodeDetail" class="placeholder" aria-live="polite">Click a dot to see what it is, where it came from and which issuers share it.</div></section>
+        <section class="panel"><h3>Issuers, newest first</h3><div class="deal-list" id="dealList"><div class="placeholder">Loading deals…</div></div></section>
+        <section class="panel"><h3>Live source</h3><div class="source-note" id="sourceNote"><strong>Render PostgreSQL</strong><br>Waiting for the protected API…</div></section>
+      </aside>
+    </div>
+
+    <div class="method" id="methodNote">Names and laws are matched even when statements word them differently: “Con Ed” and “Consolidated Edison Co” are one dot. Exact figures almost never match, so figures join the range they fall in, and the exact number shows when you click. Homes in the taxpayer lists are left out.</div>
+    </div>
+    <div id="part-works" hidden></div>
+  </div></main>
+
+  <script>window.ORION_ONTOLOGY = { api: "https://api.private-credit.ai/data/munis-ontology", company: "Issuer", term: "Term", one: "issuer", many: "issuers", shared: true, memory: "orion-muni-ontology-layout", ready: (network) => window.OrionMuniLinks?.(network) };</script>
+  <script src="/capmarkets/munis/ontology.js"></script>
+  <script src="/capmarkets/ontology-network/ontology-network.js"></script>
+</body>
+</html>
