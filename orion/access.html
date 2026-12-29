@@ -39,6 +39,7 @@
     .ctl{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #edf0f3;font-size:12px}.ctl p{margin:2px 0 0;color:#64748b;font-size:11.5px}.visit{border-top:1px solid #edf0f3;padding:10px 0;font-size:12px}.visit ul{margin:6px 0 0;padding:0;list-style:none}.visit li{padding:3px 0 3px 12px;border-left:2px solid #dbe6f5}.visit li span{color:#64748b}.vtop{display:flex;justify-content:space-between;font-weight:600}
     @media(max-width:950px){.two{grid-template-columns:1fr}.tabrow{grid-template-columns:110px 1fr 60px}.tabrow span:last-child{display:none}}
     .btn.primary{background:#1f5fbf}
+  .mk{display:inline-flex;gap:4px}.mk button{font:600 11.5px Poppins,sans-serif;border:1px solid #d5dde7;background:#fff;color:#5b6b80;border-radius:8px;min-height:32px;padding:0 10px;cursor:pointer;white-space:nowrap}.mk button::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid #8a97a8;margin-right:6px;box-sizing:border-box}.mk button[aria-pressed="true"]{background:#eaf2fd;border-color:#1f5fbf;color:#1a4f9f}.mk button[aria-pressed="true"]::before{background:#1f5fbf;border-color:#1f5fbf}.mk button:hover{border-color:#1f5fbf}.mk button:disabled{opacity:.5}
   </style>
 </head>
 <body>
@@ -89,10 +90,10 @@
     </section>
     <section class="panel">
       <div class="section-head">
-        <div><h2>Capital Markets accounts</h2><p class="desc">Click a name to manage it and see its activity. Visits and time cover the last <span class="daysay">30</span> days.</p></div>
+        <div><h2>Capital Markets accounts</h2><p class="desc">Click a name to manage it and see its activity. Under Can see, click a market to turn it on or off. Visits and time cover the last <span class="daysay">30</span> days.</p></div>
         <div class="toolbar"><input id="search" class="search" type="search" placeholder="Search email, name, or company" aria-label="Search accounts"><div class="filters" id="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="pending">Pending</button><button class="filter" data-filter="active">Active</button><button class="filter" data-filter="suspended">Suspended</button><button class="filter" data-filter="expired">Ended</button></div></div>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>Account</th><th>Company</th><th>Access</th><th>Last sign-in</th><th>Last seen</th><th class="num">Visits</th><th class="num">Time</th><th>Action</th></tr></thead><tbody id="usersBody"><tr><td colspan="8" class="loading">Loading live accounts…</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>Account</th><th>Company</th><th>Access</th><th>Can see</th><th>Last sign-in</th><th>Last seen</th><th class="num">Visits</th><th class="num">Time</th><th>Action</th></tr></thead><tbody id="usersBody"><tr><td colspan="9" class="loading">Loading live accounts…</td></tr></tbody></table></div>
     </section>
     </div>
 
@@ -145,6 +146,12 @@
     const WORDS={expired:"ended"};
     function badge(state){const value=state||"none";return `<span class="badge ${esc(value.replace(/[^a-z]/g,"-"))}">${esc(WORDS[value]||value)}</span>`}
     const lastSeen=row=>row.here_now?'<span class="now">Here now</span>':esc(ago(row.last_seen));
+    const MARKETS={corporates:"Corporates",munis:"Munis"};
+    function marketButtons(user){
+      if(user.corporates===undefined)return "—";
+      if((data.admins||[]).includes(user.email))return '<span class="muted">Everything</span>';
+      return `<div class="mk" role="group" aria-label="What ${esc(user.name||user.email)} can see">${Object.entries(MARKETS).map(([key,label])=>`<button data-market="${key}" data-email="${esc(user.email)}" aria-pressed="${!!user[key]}">${label}</button>`).join("")}</div>`;
+    }
     const mainAction=user=>user.access_state==="active"?{state:"suspended",label:"Suspend",cls:"suspend"}:{state:"active",label:user.access_state==="pending"?"Approve":"Restore",cls:user.access_state==="pending"?"approve":"restore"};
 
     function render(){
@@ -152,8 +159,8 @@
       const users=(data.users||[]).filter(user=>(filter==="all"||user.access_state===filter)&&`${user.email} ${user.name||""} ${user.company||""} ${user.note||""}`.toLowerCase().includes(query));
       $("usersBody").innerHTML=users.length?users.map(user=>{
         const action=mainAction(user),row=seen(user.email),self=user.email===data.admin;
-        return `<tr><td><button class="name" data-person="${esc(user.email)}">${esc(user.name||user.email)}</button><span class="detail">${user.name?esc(user.email):"Name not supplied"}</span>${user.note?`<span class="detail note">${esc(user.note)}</span>`:""}</td><td>${esc(user.company||"—")}</td><td>${badge(user.access_state)}${user.last_day?`<span class="detail">${user.access_state==="expired"?"Ended":"Until"} ${esc(dayOf(user.last_day))}</span>`:""}</td><td class="muted">${esc(ago(row.last_signin))}</td><td class="muted">${lastSeen(row)}</td><td class="num">${row.visits||"—"}</td><td class="num">${time(row.seconds)}</td><td><div class="acts">${self&&action.state==="suspended"?"":`<button class="btn ${action.cls}" data-email="${esc(user.email)}" data-state="${action.state}">${action.label}</button>`}<button class="btn plain" data-person="${esc(user.email)}">Manage</button></div></td></tr>`
-      }).join(""):`<tr><td colspan="8" class="empty">No accounts match this view.</td></tr>`;
+        return `<tr><td><button class="name" data-person="${esc(user.email)}">${esc(user.name||user.email)}</button><span class="detail">${user.name?esc(user.email):"Name not supplied"}</span>${user.note?`<span class="detail note">${esc(user.note)}</span>`:""}</td><td>${esc(user.company||"—")}</td><td>${badge(user.access_state)}${user.last_day?`<span class="detail">${user.access_state==="expired"?"Ended":"Until"} ${esc(dayOf(user.last_day))}</span>`:""}</td><td>${marketButtons(user)}</td><td class="muted">${esc(ago(row.last_signin))}</td><td class="muted">${lastSeen(row)}</td><td class="num">${row.visits||"—"}</td><td class="num">${time(row.seconds)}</td><td><div class="acts">${self&&action.state==="suspended"?"":`<button class="btn ${action.cls}" data-email="${esc(user.email)}" data-state="${action.state}">${action.label}</button>`}<button class="btn plain" data-person="${esc(user.email)}">Manage</button></div></td></tr>`
+      }).join(""):`<tr><td colspan="9" class="empty">No accounts match this view.</td></tr>`;
       $("auditBody").innerHTML=(data.audit||[]).length?data.audit.map(row=>`<tr><td class="email">${esc(row.email)}</td><td>${row.previous_state?badge(row.previous_state):"—"}</td><td>${badge(row.new_state)}</td><td>${esc(row.changed_by)}</td><td class="muted">${esc(when(row.created_at))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">No access changes recorded yet.</td></tr>`;
       const database=data.database||{};$("dbmeta").textContent=`${database.provider||"Render"} · ${database.engine||"PostgreSQL"} · authorization database`;$("schema").innerHTML=(database.tables||[]).map(table=>`<span class="schema-chip mono">${esc(table.table_name)} · ${Number(table.column_count||0)} columns</span>`).join("");
     }
@@ -176,10 +183,12 @@
         <div id="pnotice" class="notice" role="status"></div>
         <form id="pform" class="dgrid"><div class="field"><label for="pn">Name</label><input id="pn" value="${esc(user.name||"")}" maxlength="200" autocomplete="off"></div><div class="field"><label for="pc">Company</label><input id="pc" value="${esc(user.company||"")}" maxlength="200" autocomplete="off"></div>
         ${self?"":`<div class="field wide"><label for="pd">Last day of access (leave empty for no end)</label><input id="pd" type="date" value="${esc(user.last_day||"")}"></div>`}<div class="field wide"><label for="pt">Private note (only administrators see it)</label><textarea id="pt" maxlength="1000">${esc(user.note||"")}</textarea></div><div class="wide"><button class="btn primary" type="submit">Save</button></div></form>
+        <h3>Can see</h3>
+        <div class="ctl"><div><b>Markets</b><p>With both on, they get the Corporates | Munis toggle. With one on, they see only that side.</p></div>${marketButtons(user)}</div>
         <h3>Controls</h3>
         ${user.access_state==="active"?ctl("Send sign-in email","Emails them a link and a 6-digit code.",'<button class="btn plain" data-do="send-signin">Send</button>'):""}
         ${ctl("Reset sign-in","Signs them out on every device. They stay approved and sign in again.",'<button class="btn plain" data-do="reset">Reset</button>')}
-        ${self?"":ctl(action.label,action.state==="suspended"?"Blocks access right away. You can restore it.":"Gives access to every Capital Markets tab.",`<button class="btn ${action.cls}" data-email="${esc(email)}" data-state="${action.state}">${action.label}</button>`)+ctl("Remove","Takes them off the list. They would need your approval again.",'<button class="btn suspend" data-do="remove">Remove</button>')}
+        ${self?"":ctl(action.label,action.state==="suspended"?"Blocks access right away. You can restore it.":"Lets them sign in. Can see decides which markets they get.",`<button class="btn ${action.cls}" data-email="${esc(email)}" data-state="${action.state}">${action.label}</button>`)+ctl("Remove","Takes them off the list. They would need your approval again.",'<button class="btn suspend" data-do="remove">Remove</button>')}
         <h3>Activity, last ${days} days</h3><div id="phistory" class="muted" style="font-size:12px">Loading…</div>`;
       if(!$("person").open)$("person").showModal();
       try{
@@ -208,6 +217,12 @@
       try{await api(`${API_BASE}/admin/access/users`,{method:"PATCH",body:JSON.stringify({email,state})});await load();if($("person").open)await openPerson(email);notify(state==="active"?`${email} now has Capital Markets access.`:`${email} has been suspended.`)}
       catch(error){notify(error.message,"error");button.disabled=false}
     }
+    async function changeMarket(email,market,on,button){
+      if(!on&&!window.confirm(`Turn off ${MARKETS[market]} for ${nameOf(email)}?`))return;
+      button.disabled=true;
+      try{await api(`${API_BASE}/admin/access/market`,{method:"POST",body:JSON.stringify({email,market,allowed:on})});await load();if($("person").open)await openPerson(email);notify(`${MARKETS[market]} is now ${on?"on":"off"} for ${nameOf(email)}.`)}
+      catch(error){notify(error.message,"error");button.disabled=false}
+    }
     const DO={
       "send-signin":{done:email=>`A sign-in email is on its way to ${email}.`},
       reset:{ask:email=>email===data.admin?"Sign yourself out on every device? You will need a new code to come back to this page.":`Sign ${email} out on every device? They stay approved.`,done:email=>`${email} has been signed out everywhere.`},
@@ -221,7 +236,7 @@
     }
     document.addEventListener("click",event=>{
       const node=event.target.closest("button");if(!node)return;const d=node.dataset;
-      if(d.person)openPerson(d.person);else if(d.state)changeState(d.email,d.state,node);else if(d.do)doTo(open,d.do,node);else if(node.id==="pclose")$("person").close();
+      if(d.market)changeMarket(d.email,d.market,node.getAttribute("aria-pressed")!=="true",node);else if(d.person)openPerson(d.person);else if(d.state)changeState(d.email,d.state,node);else if(d.do)doTo(open,d.do,node);else if(node.id==="pclose")$("person").close();
       else if(d.tab){document.querySelectorAll("[data-tab]").forEach(tab=>{tab.setAttribute("aria-selected",tab===node);$(`tab-${tab.dataset.tab}`).hidden=tab!==node})}
       else if(d.days){days=+d.days;document.querySelectorAll("[data-days]").forEach(b=>b.classList.toggle("active",b===node));loadActivity().catch(error=>notify(error.message,"error"))}
     });

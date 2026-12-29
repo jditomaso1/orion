@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Issuers — Munis — Orion</title>
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/jditomaso1/private-credit-marketing/main/img/favicon.png?v=2" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/capmarkets/js/guard.js"></script>
+  <style>
+/* Munis pages. Same colors, type and cards as the corporate pages. */
+body{font-family:Poppins,sans-serif;background:#f5f6f8;margin:0;color:#172033} .mainwrap *{box-sizing:border-box} [hidden]{display:none!important}
+:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+.mainwrap{margin-left:256px;padding:28px 28px 48px} .inner{max-width:1400px} .mainwrap h1{font-size:24px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+.sub{color:#52657d;font-size:13px;margin:0 0 14px;max-width:76ch} .mainwrap h2{margin:0 0 4px;font-size:17px;font-weight:600} .desc{margin:0 0 12px;color:#52657d;font-size:13px;max-width:90ch}
+.panel{background:#fff;border:1px solid #e6e6e6;border-radius:14px;padding:18px 20px;margin:0 0 16px;box-shadow:0 1px 4px rgba(0,43,81,.04);min-width:0}
+.tabs{display:flex;gap:5px;margin:0 0 16px;padding:6px;background:#fff;border:1px solid #e6e6e6;border-radius:13px;overflow:auto}
+.tab{border:0;background:transparent;color:#52657d;border-radius:9px;padding:9px 15px;font:600 11.5px Poppins,sans-serif;white-space:nowrap;cursor:pointer} .tab:hover{color:#1f5fbf} .tab.active{background:#1f5fbf;color:#fff}
+.mainwrap select{font:500 13px Poppins,sans-serif;min-height:38px;padding:0 28px 0 12px;border:1px solid #d5dde7;border-radius:8px;background:#fff;color:#172033;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 14px} .row label{display:grid;gap:4px;font-size:12.5px;color:#52657d}
+.table-wrap{overflow-x:auto;border:1px solid #e3e9f0;border-radius:12px} .mainwrap table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.mainwrap th,.mainwrap td{padding:11px 10px;border-bottom:1px solid #eef2f6;text-align:left;vertical-align:top;line-height:1.4} .mainwrap tbody tr:last-child>*{border-bottom:0}
+.mainwrap thead th{background:#f8fafc;border-bottom:1px solid #e3e9f0;font-size:12px;font-weight:600} .mainwrap tbody th{font-weight:600} .mainwrap small{display:block;font-size:11px;color:#5a6b80;font-weight:400}
+.sort{all:unset;cursor:pointer} .sort:hover{color:#1f5fbf} .sort:focus-visible{outline:2px solid #1f5fbf} .odd{background:#fff0d6} .none{color:#5a6b80} .link{color:#1f5fbf;text-decoration:none;font-weight:600} .link:hover{text-decoration:underline}
+.key{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#52657d} .key i{width:14px;height:14px;border-radius:4px;background:#fff0d6;border:1px solid #ecd3a2}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:start;margin:0 0 16px} .head h2{font-size:22px;margin:0} .chips{display:flex;flex-wrap:wrap;gap:8px} .chip{background:#eaf2fd;color:#1a4f9f;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:500} .chip.warn{background:#fff0d6;color:#6d3f00}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px} .glance div{background:#f5f8fc;border-radius:10px;padding:12px 14px} .glance span{display:block;font-size:12px;color:#52657d} .glance strong{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start} @media (max-width:1180px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:flex;gap:12px;align-items:flex-end;min-height:156px} .bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px} .bars i{width:100%;max-width:54px;background:#1f5fbf;border-radius:4px 4px 0 0} .bars span{color:#52657d}
+.years{display:flex;align-items:flex-end;gap:3px;height:110px} .years i{flex:1;background:#1f5fbf;border-radius:3px 3px 0 0;min-width:2px} .ends{display:flex;justify-content:space-between;font-size:12px;color:#52657d;margin:6px 0 0}
+.page{color:#52657d;white-space:nowrap;font-size:12px} .diff{background:#eaf2fd;font-weight:600} .banner{display:inline-block;background:#fff7ed;color:#a34c0a;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:500;margin:0 0 14px}
+@media (max-width:850px){#sidebar-placeholder{display:none}.mainwrap{margin-left:0;padding:16px} .phone{display:flex!important}}
+html:not([data-markets="both"]) .market-choice{display:none!important}
+.phone{display:none;gap:4px;background:#eef1f5;border-radius:8px;padding:4px;margin:0 0 16px} .phone a{flex:1;text-align:center;padding:10px;border-radius:6px;font-size:13px;font-weight:600;color:#52657d;text-decoration:none} .phone .on{background:#1f5fbf;color:#fff}
+  </style>
+  <link rel="stylesheet" href="/capmarkets/includes/terminal.css">
+  <script src="/capmarkets/includes/terminal.js"></script>
+  <script src="/capmarkets/munis/munis.js"></script>
+</head>
+<body>
+  <div id="sidebar-placeholder"></div>
+  <main class="mainwrap"><div class="inner">
+    <nav class="phone market-choice" aria-label="Market"><a href="/capmarkets/index.html">Corporates</a><a class="on" aria-current="true" href="/capmarkets/munis/deal-compare.html">Munis</a></nav>
+    <h1>Issuers</h1>
+    <p class="sub">A deep dive into one city, town or village: what backs the bonds, what it owes, and the page each answer came from.</p>
+    <p class="banner" id="banner" hidden></p>
+    <div class="row"><label>Issuer<select id="who"></select></label></div>
+    <div id="issuer"></div>
+  </div></main>
+</body>
+</html>

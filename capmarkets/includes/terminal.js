@@ -7,7 +7,8 @@
     ["HOME", "Home", "index.html"], ["ASK", "OrionGPT", "oriongpt/oriongpt.html"], ["DOCS", "Source Documents", "source-documents/source-documents.html"],
     ["DNA", "Deal DNA", "deal-dna/deal-dna.html"], ["NET", "Neural Network", "neural-network/neural-network.html"], ["ONTO", "Ontology", "ontology-network/ontology-network.html"],
     ["COMP", "Deal Compare", "deal-compare/deal-compare.html"], ["XRAY", "X-Ray", "x-ray/x-ray.html"], ["LIVE", "Live Comp", "live-comp/live-comp.html"],
-    ["DATA", "Extracted Data", "extracted-data/extracted-data.html"], ["CO", "Companies", "companies/company.html"], ["RSCH", "Research", "research/research.html"]
+    ["DATA", "Extracted Data", "extracted-data/extracted-data.html"], ["CO", "Companies", "companies/company.html"], ["RSCH", "Research", "research/research.html"],
+    ["MCOMP", "Muni Deal Compare", "munis/deal-compare.html"], ["ISSR", "Muni Issuers", "munis/issuers.html"]
   ].map(([code, name, path]) => ({ code, name, path: "/capmarkets/" + path }));
   const here = PAGES.find((page) => page.path === location.pathname) || PAGES[0];
   const saved = () => { try { return localStorage.getItem(KEY); } catch (error) { return null; } };

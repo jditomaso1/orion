@@ -9,6 +9,12 @@
     cache: "no-store"
   }).then(async response => {
     if (response.ok) {
+      // Which markets this person can open. The server checks it again before it sends any data.
+      const { markets = { corporates: true, munis: false } } = await response.json().catch(() => ({}));
+      const munis = window.location.pathname.startsWith("/capmarkets/munis/");
+      if (munis && !markets.munis) { window.location.replace("/capmarkets/index.html"); return; }
+      if (!munis && !markets.corporates && markets.munis) { window.location.replace("/capmarkets/munis/deal-compare.html"); return; }
+      if (markets.corporates && markets.munis) document.documentElement.dataset.markets = "both";
       const activity = document.createElement("script");
       activity.src = "/capmarkets/js/activity.js";
       document.head.appendChild(activity);
