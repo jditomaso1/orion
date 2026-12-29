@@ -206,7 +206,7 @@
     const width = canvas.clientWidth, height = canvas.clientHeight, ratio = devicePixelRatio || 1;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
-    if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00011; lastFrame = now; } else lastFrame = performance.now();
+    if (spinning && !drag && !selected && !hovered) { const now = performance.now(); yaw += Math.min(now - lastFrame, 60) * 0.00008; lastFrame = now; } else lastFrame = performance.now();
     const moving = ease();
     project();
     const lit = selected ? around() : hits || (similar && groups.length ? spread(groups, new Set()) : null), scale = grow();
