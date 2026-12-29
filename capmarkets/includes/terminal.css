@@ -96,3 +96,4 @@ html.orion-terminal main .bg-\[\#eaf2fd\]{background:#2a1a00;color:var(--amber)}
 /* Corporates / Munis, at the top of the menu */
 html.orion-terminal #sidebar-placeholder .market-switch{background:#161616;border:1px solid var(--line);padding:0!important;gap:0!important}html.orion-terminal #sidebar-placeholder .market-switch a{background:none;color:#a0a0a0}
 html.orion-terminal #sidebar-placeholder .market-switch a:hover{color:var(--amber)}html.orion-terminal #sidebar-placeholder .market-switch a[aria-current]{background:var(--amber);color:#000}html.orion-terminal #capmarkets-menu>span{color:#8f8f8f;font-size:12.5px;padding-block:5px;text-transform:none;letter-spacing:0}
+html.orion-terminal .mainwrap .answers summary{color:#6cc4ff;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}
